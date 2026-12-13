@@ -303,7 +303,7 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
         <label class="field">API key<input type="password" id="aiKey" autocomplete="off" placeholder="Paste your key"></label>
         <p class="note" id="keyLink"></p>
         <label class="field">Language of the texts<input type="text" id="aiLang" placeholder="Deutsch"></label>
-        <label class="field">Always add at the end of every description<textarea id="aiStd" placeholder="e.g. Privatverkauf, keine Garantie und Rücknahme. Abholung in … oder Versand gegen Aufpreis."></textarea></label>
+        <label class="field">Always add at the end of every description<textarea id="aiStd" placeholder="e.g. Privatverkauf, keine Garantie und Rücknahme. Abholung in [Ort] oder Versand gegen Aufpreis. Nichtraucherhaushalt."></textarea></label>
         <p class="note">Your key stays on this device. Each suggestion costs a fraction of a cent on your own AI account.</p>
         <details class="adv"><summary>Advanced</summary><label class="field">Model (leave empty for the default)<input type="text" id="aiModel" autocomplete="off"></label></details>
       </div>
@@ -569,7 +569,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const APP_VER='2026.12.13c';
+const APP_VER='2026.12.13d';
 const DAY=864e5,SOON=5;
 const ST={photo:{c:'var(--red)',l:'Photos only',k:'red'},expired:{c:'var(--red)',l:'Ran out',k:'red'},desc:{c:'var(--yellow)',l:'Described',k:'yellow'},online:{c:'var(--green)',l:'Online',k:'green'},sold:{c:'var(--black)',l:'Sold',k:'black'},gone:{c:'var(--mute)',l:'Given away',k:'grey'}};
 const COND=[['new_tags','New with tags','Neu mit Etikett'],['new','New, no tags','Neu ohne Etikett'],['very_good','Very good','Sehr gut'],['good','Good','Gut'],['ok','Satisfactory','Zufriedenstellend']];
@@ -852,7 +852,14 @@ Category: ${it.cat||'unknown'}
 Seller's own title: ${it.title||'-'}
 Seller's own notes (trust these over the photos): ${(it.desc||'').trim()||'-'}
 Write everything in ${ai.lang||'Deutsch'}.
-Rules: be honest and friendly; mention brand, size, colour, material and visible condition only if you can see them or the seller said so; never invent details — where something important is unknown (e.g. size), write "[bitte ergänzen]" in the text language; no emojis; short paragraphs.
+Rules: be honest and friendly; no emojis; short paragraphs. Never invent details. Write descriptions a buyer can decide on without asking questions. Cover, where it applies to this kind of item:
+- exact brand and model (read logos, labels and tags in the photos)
+- size, and for children's items the suitable age or body height (e.g. wheel size, clothing size, shoe size)
+- colour and material
+- what is included (accessories, original box, manual, parts)
+- condition: name concrete visible wear (scratches, stains, worn spots) instead of a vague "Gebrauchsspuren"; say if it works / is ready to use only if the seller said so or it is obvious
+- dimensions or weight for furniture, toys and household items
+Where an important point cannot be seen and the seller did not say it, write "[bitte ergänzen]" (in the text language) at that spot, so the seller knows what to add. Use the seller's notes for anything else they mention (smoke-free home, reason for selling, pick-up or shipping).
 ${ai.std?`End every description with this text exactly: """${ai.std}"""`:''}
 Return ONLY JSON, no other text, in this form:
 {"title":"listing title, max 60 characters","category":"the best fit of: ${cats.join(", ")}","price":suggested asking price in euros as a number (realistic for a private used sale in Germany),"brand":"brand if visible or stated, else empty","size":"size if visible or stated, else empty","condition":"one of: new_tags, new, very_good, good, ok","package":"S, M or L — shipping package size: S = small (shoebox or smaller), M = medium (up to about 60×30×15 cm), L = large","description":"general description","sites":{${plats.map(p=>`"${p.name.replace(/"/g,'')}":"text tailored to ${p.name.replace(/"/g,'')}"`).join(',')}}}
