@@ -350,6 +350,9 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
       <div class="li"><span style="display:flex;gap:10px;align-items:center"><i class="dot" style="background:var(--black)"></i>Black — sold</span></div>
     </div>
 
+    <span class="lbl">App</span>
+    <div class="list" style="padding:14px"><p class="note" style="margin:0 0 10px" id="verNote"></p><button class="btn" id="updBtn">Check for updates</button></div>
+
     <p class="about">Developed by: Gabriel Porras<br>Technology: Claude AI (Anthropic)</p>
   </div>
 </div></div>
@@ -537,6 +540,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const APP_VER='2026.12.13';
 const DAY=864e5,SOON=5;
 const ST={photo:{c:'var(--red)',l:'Photos only',k:'red'},expired:{c:'var(--red)',l:'Ran out',k:'red'},desc:{c:'var(--yellow)',l:'Described',k:'yellow'},online:{c:'var(--green)',l:'Online',k:'green'},sold:{c:'var(--black)',l:'Sold',k:'black'},gone:{c:'var(--mute)',l:'Given away',k:'grey'}};
 const COND=[['new_tags','New with tags','Neu mit Etikett'],['new','New, no tags','Neu ohne Etikett'],['very_good','Very good','Sehr gut'],['good','Good','Gut'],['ok','Satisfactory','Zufriedenstellend']];
@@ -824,7 +828,9 @@ ${ai.std?`End every description with this text exactly: """${ai.std}"""`:''}
 Return ONLY JSON, no other text, in this form:
 {"title":"listing title, max 60 characters","price":suggested asking price in euros as a number (realistic for a private used sale in Germany),"brand":"brand if visible or stated, else empty","size":"size if visible or stated, else empty","condition":"one of: new_tags, new, very_good, good, ok","package":"S, M or L — shipping package size: S = small (shoebox or smaller), M = medium (up to about 60×30×15 cm), L = large","description":"general description","sites":{${plats.map(p=>`"${p.name.replace(/"/g,'')}":"text tailored to ${p.name.replace(/"/g,'')}"`).join(',')}}}
 Site styles: Kleinanzeigen — full sentences, condition, pick-up/shipping; Vinted — short, brand/size/condition up front, a few relevant search words at the end; eBay — clear, factual, item details first; Marktplaats — a Dutch site: write that text in Dutch (Nederlands), friendly and clear, with pick-up (ophalen) or shipping (verzenden); others — like the general text.`}
-async function callAI(text,imgs){const p=ai.prov,key=ai.keys[p],model=(ai.models[p]||'').trim()||PROV[p].m;let r,j;
+const looksKey=v=>/^(AIza|sk-)/.test(v||'');
+function modelFor(p){let m=(ai.models[p]||'').trim().replace(/^models\//,'');if(!m||looksKey(m)||!/^[\w.\-]+$/.test(m))m=PROV[p].m;return m}
+async function callAI(text,imgs,model){const p=ai.prov,key=ai.keys[p];model=model||modelFor(p);let r,j;
   if(p==='gemini'){r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
       body:JSON.stringify({contents:[{parts:[...imgs.map(d=>({inline_data:{mime_type:'image/jpeg',data:d.split(',')[1]}})),{text}]}],generationConfig:{responseMimeType:'application/json'}})});
     j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);return j.candidates[0].content.parts.map(x=>x.text||'').join('')}
@@ -837,7 +843,9 @@ $('aiBtn').onclick=async()=>{
   if(((cur.desc||'').trim()||Object.values(cur.texts).some(t=>(t||'').trim()))&&!await ask('The AI will replace the texts on all tabs (your notes are used as hints). Continue?','Continue'))return;
   const it=cur,btn=$('aiBtn');btn.disabled=true;$('aiTxt').textContent=`${PROV[ai.prov].l} is writing…`;
   try{const imgs=[];for(const p of it.photos.slice(0,4))imgs.push(await toData(await shrink(await blobOf(p),1024,.8)));
-    const raw=await callAI(prompt(),imgs),d=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+    let raw;try{raw=await callAI(prompt(),imgs)}catch(err){const used=modelFor(ai.prov);
+      if(/model/i.test(String(err.message))&&used!==PROV[ai.prov].m){raw=await callAI(prompt(),imgs,PROV[ai.prov].m);ai.models[ai.prov]='';saveAi()}else throw err}
+    const _r=raw,d=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
     if(d.title)it.title=String(d.title);
     const ok=v=>v&&!/ergänzen|unknown|unbekannt/i.test(String(v));if(ok(d.brand))it.brand=String(d.brand);if(ok(d.size))it.size=String(d.size);
     if(COND.some(c=>c[0]===d.condition))it.cond=d.condition;if(PKG.some(c=>c[0]===d.package))it.pkg=d.package;if(d.price!=null&&d.price!=='')it.price=String(d.price).replace('.',',');
@@ -860,7 +868,7 @@ function renderAi(){const p=PROV[ai.prov];
   $('aiKey').value=ai.keys[ai.prov]||'';$('aiModel').value=ai.models[ai.prov]||'';$('aiModel').placeholder=p.m;
   $('aiLang').value=ai.lang||'';$('aiStd').value=ai.std||'';
   $('keyLink').innerHTML=`Get a ${p.l} key at <a href="${p.link}" target="_blank" rel="noopener">${p.link.replace('https://','')}</a>`}
-function renderSet(){renderAi();renderG();$('dropDays').value=opts.dropDays;
+function renderSet(){renderAi();renderG();$('verNote').textContent='Version '+APP_VER+(navigator.onLine===false?' · offline':'');$('dropDays').value=opts.dropDays;
   $('catList').innerHTML=cats.map((c,i)=>`<div class="li"><span>${esc(c)}</span><button data-dc="${i}" aria-label="Remove ${esc(c)}">×</button></div>`).join('')||'<div class="li">No categories</div>';
   $('platList').innerHTML=plats.map((p,i)=>`<div class="pl"><div class="h"><span>${esc(p.name)}</span><button data-dp="${i}" aria-label="Remove ${esc(p.name)}">×</button></div>
     <div class="g"><span>Runs for (days)</span><input type="number" min="0" inputmode="numeric" data-days="${i}" value="${+p.days||0}"></div>
@@ -868,6 +876,14 @@ function renderSet(){renderAi();renderG();$('dropDays').value=opts.dropDays;
   if(!db)$('storeNote').textContent='Storage is not available here, so items are lost when you close this page. Open the app from your home screen.'}
 function openSet(){renderSet();document.body.style.overflow='hidden';if(sync.clientId)loadGis();$('setView').hidden=false}
 $('setBtn').onclick=openSet;
+$('updBtn').onclick=async()=>{if(navigator.onLine===false)return toast('No internet — try again when online');
+  $('updBtn').disabled=true;$('updBtn').textContent='Checking…';
+  try{const v=(await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text()).match(/APP_VER='([^']+)'/);
+    if(v&&v[1]===APP_VER){toast('You have the newest version');$('updBtn').disabled=false;$('updBtn').textContent='Check for updates';return}
+    if('serviceWorker' in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update().catch(()=>{})))}
+    if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('sellbox-')).map(k=>caches.delete(k)))}
+    toast('Updating…');setTimeout(()=>location.reload(),600)}
+  catch(e){toast('Could not check — try again later');$('updBtn').disabled=false;$('updBtn').textContent='Check for updates'}};
 const openPh=()=>{$('phHelp').hidden=false};const closePh=()=>{$('phHelp').hidden=true};
 $('phHelpBtn').onclick=openPh;$('phHelpSet').onclick=openPh;
 $('phHelp').addEventListener('click',e=>{if(e.target===$('phHelp')||e.target.closest('[data-close]'))closePh()});
@@ -876,7 +892,9 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('phHelp
 $('setBack').onclick=()=>{document.body.style.overflow='';toast('Settings saved');dirty();$('setView').hidden=true;if(cur)renderItem();else render()};
 $('provSeg').onclick=e=>{const b=e.target.closest('[data-prov]');if(!b)return;ai.prov=b.dataset.prov;saveAi();renderAi()};
 $('aiKey').oninput=e=>{ai.keys[ai.prov]=e.target.value.trim();saveAi()};
-$('aiModel').oninput=e=>{ai.models[ai.prov]=e.target.value.trim();saveAi()};
+$('aiModel').oninput=e=>{const v=e.target.value.trim();
+  if(looksKey(v)){ai.keys[ai.prov]=v;ai.models[ai.prov]='';saveAi();renderAi();toast('That was an API key — moved it to the key field');return}
+  ai.models[ai.prov]=v;saveAi()};
 $('aiLang').oninput=e=>{ai.lang=e.target.value;saveAi()};
 $('aiStd').oninput=e=>{ai.std=e.target.value;saveAi()};
 $('platList').addEventListener('input',e=>{const d=e.target.dataset;if(d.days!=null)plats[+d.days].days=Math.max(0,+e.target.value||0);if(d.url!=null)plats[+d.url].url=e.target.value.trim();saveMeta()});
