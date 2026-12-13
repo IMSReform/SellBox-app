@@ -241,7 +241,7 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
     </section>
 
     <section class="sec"><h2>Put it online</h2>
-    <div class="btns" style="margin:12px 0 10px"><button class="btn" id="savePh">1 · Save photos to phone</button><button class="btn" id="dlPh">1 · Download photos</button></div>
+    <div class="btns" style="margin:12px 0 10px"><button class="btn" id="savePh">1 · Save photos to phone</button><button class="btn" id="dlPh">1 · Download photos</button><button class="btn wa" id="waBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 001.8-1.3 2.3 2.3 0 00.2-1.3c-.1-.1-.2-.2-.4-.3z"/></svg>Share on WhatsApp</button></div>
     <button class="hlp" id="phHelpBtn">How to keep these photos in a “SellBox” album</button>
     <div class="plats" id="itemPlats"></div>
     <p class="hint">“Post” copies this site's description and opens the site (or its app, if installed). Paste it, copy the title and price from here, add the photos, publish — then tick the box. Then do the same for the next site.</p>
@@ -527,6 +527,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 .srow b{display:block;font-family:var(--wide);font-stretch:108%;font-size:16px}
 .srow small{display:block;color:var(--mute);font-size:13px}
 .pname{flex:1;font-weight:700;background:var(--card)!important;padding:8px 10px!important;margin-right:8px}
+.btn.wa{background:#25d366;color:#0b2e17}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0}
 .hrow h2{margin:0!important}
 .ai.sm{width:auto;height:42px;margin:0;padding:0 16px 0 14px;font-size:15px;border-radius:21px;flex:none;gap:8px}
@@ -594,7 +595,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const APP_VER='2026.12.13g';
+const APP_VER='2026.12.13h';
 const DAY=864e5,SOON=5;
 const ST={photo:{c:'var(--red)',l:'Photos only',k:'red'},expired:{c:'var(--red)',l:'Ran out',k:'red'},desc:{c:'var(--yellow)',l:'Described',k:'yellow'},online:{c:'var(--green)',l:'Online',k:'green'},sold:{c:'var(--black)',l:'Sold',k:'black'},gone:{c:'var(--mute)',l:'Given away',k:'grey'}};
 const COND=[['new_tags','New with tags','Neu mit Etikett'],['new','New, no tags','Neu ohne Etikett'],['very_good','Very good','Sehr gut'],['good','Good','Gut'],['ok','Satisfactory','Zufriedenstellend']];
@@ -871,6 +872,16 @@ $('cpDesc').onclick=()=>{const t=tab?textFor(tab):cur.desc;if(!(t||'').trim())re
 $('cpPrice').onclick=()=>{if(!cur.price.trim())return toast('No price yet');copy(cur.price.replace(/[^\d,.]/g,''),'Price copied')};
 $('cpTitle').onclick=()=>{if(!cur.title.trim())return toast('No title yet');copy(cur.title,'Title copied')};
 const fileBase=it=>((it.title||it.cat||'item').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'item');
+function caption(it){const de=/^(de|deutsch|german)/i.test(ai.lang||'Deutsch'),nl=/^(nl|nederlands|dutch)/i.test(ai.lang||'');
+  const L=de?['Größe','Preis']:nl?['Maat','Prijs']:['Size','Price'];
+  return [it.title||it.cat||'',it.size?`${L[0]}: ${it.size}`:'',it.price?`${L[1]}: ${String(it.price).replace(/\s*€$/,'')} €`:''].filter(Boolean).join('\n')}
+$('waBtn').onclick=async()=>{const it=cur,text=caption(it);if(!text)return toast('Add a title or price first');
+  try{const files=await Promise.all(it.photos.map(async(p,i)=>new File([await blobOf(p)],`${fileBase(it)}_${i+1}.jpg`,{type:'image/jpeg'})));
+    copy(text,'Caption copied');
+    if(files.length&&navigator.canShare&&navigator.canShare({files,text})){await navigator.share({files,text});return}
+    if(files.length&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files});toast('Choose WhatsApp — the caption is copied, paste it under the photo');return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');if(matchMedia('(pointer:fine)').matches)$('dlPh').click()};
 $('dlPh').onclick=async()=>{const it=cur,base=fileBase(it);let n=0;
   for(const [i,p] of it.photos.entries()){try{const a=document.createElement('a');a.href=URL.createObjectURL(await blobOf(p));a.download=`${base}_${i+1}.jpg`;document.body.appendChild(a);a.click();a.remove();n++;await new Promise(r=>setTimeout(r,250))}catch(e){}}
   toast(n?`${n} photo${n>1?'s':''} downloaded — drag them from Downloads into the site`:'Download failed')};
