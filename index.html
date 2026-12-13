@@ -211,6 +211,11 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
     <div class="photos" id="photos"></div>
     <p class="hint">You can also drag photos from a folder onto this screen.</p>
 
+    <section class="sec flagsec"><div class="hrow"><h2>Note to self</h2></div>
+    <div class="cats" id="flagChips" style="margin-top:12px"></div>
+    <input type="text" id="fNote" placeholder="e.g. photo of the label, small scratch on the left" autocomplete="off" style="margin-top:10px">
+    </section>
+
     <section class="sec"><div class="hrow"><h2>The item</h2><button class="ai sm" id="aiBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg><span id="aiTxt">Fill in with AI</span></button></div>
     <p class="hint" id="aiHint">The AI looks at the photos and fills in title, price, details and the texts. Tip: write a few hints in the description first (size, flaws) — it uses them.</p>
     <span class="lbl" id="catLbl">Category</span>
@@ -528,6 +533,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 .srow small{display:block;color:var(--mute);font-size:13px}
 .pname{flex:1;font-weight:700;background:var(--card)!important;padding:8px 10px!important;margin-right:8px}
 .btn.wa{background:#25d366;color:#0b2e17}
+.card .flg{background:light-dark(#ffeccc,#3a2a10);color:light-dark(#8a4b00,#ffc777)}
+.card .flg::before,.flagchip::before{content:"";display:inline-block;width:7px;height:9px;margin-right:5px;background:currentColor;clip-path:polygon(0 0,100% 0,70% 50%,100% 100%,0 100%);vertical-align:0}
+.chip.flag[aria-pressed=true]{background:#e08a00!important;border-color:#e08a00!important;color:#fff!important}
+.flagsec{padding-bottom:16px}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0}
 .hrow h2{margin:0!important}
 .ai.sm{width:auto;height:42px;margin:0;padding:0 16px 0 14px;font-size:15px;border-radius:21px;flex:none;gap:8px}
@@ -595,10 +604,12 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const APP_VER='2026.12.13i';
+const APP_VER='2026.12.13k';
 const DEF_STD='Nichtraucherhaushalt. Abholung oder Versand möglich.\n\nPrivatverkauf. Keine Garantie oder Umtausch.';
 const DAY=864e5,SOON=5;
 const ST={photo:{c:'var(--red)',l:'Photos only',k:'red'},expired:{c:'var(--red)',l:'Ran out',k:'red'},desc:{c:'var(--yellow)',l:'Described',k:'yellow'},online:{c:'var(--green)',l:'Online',k:'green'},sold:{c:'var(--black)',l:'Sold',k:'black'},gone:{c:'var(--mute)',l:'Given away',k:'grey'}};
+const FLAGS=[['photos','Better photos'],['measure','Measure / check size'],['clean','Clean or repair first'],['check','Check if complete']];
+const flagged=it=>!it.sold&&((it.flags||[]).length>0||!!(it.note||'').trim());
 const COND=[['new_tags','New with tags','Neu mit Etikett'],['new','New, no tags','Neu ohne Etikett'],['very_good','Very good','Sehr gut'],['good','Good','Gut'],['ok','Satisfactory','Zufriedenstellend']];
 const PKG=[['S','Small','Klein'],['M','Medium','Mittel'],['L','Large','Groß']];
 const TILES=[['red','Photos only','var(--red)'],['desc','Described','var(--yellow)'],['online','Online','var(--green)'],['sold','Sold','var(--black)']];
@@ -622,7 +633,7 @@ let items=[],cats=['Shoes','Children','Household','Games','Clothing'],plats=DEF_
 const DEF_CLIENT='568167692733-4lf1io0cjge1vrets3vt3osktbmrj497.apps.googleusercontent.com';
 let sync={clientId:DEF_CLIENT,folder:'',deleted:{},metaUpdated:0,lastSync:0,connected:false};
 let ai={auto:true,prov:'gemini',keys:{gemini:'',openai:''},models:{},lang:'Deutsch',std:''};
-let hideDone=false;try{hideDone=!!localStorage.getItem('sb_hide')}catch(e){}
+let onlyFlag=false,hideDone=false;try{hideDone=!!localStorage.getItem('sb_hide')}catch(e){}
 let sortV='new';try{sortV=localStorage.getItem('sb_sort')||'new'}catch(e){}
 const urls=new Map();let fSt='all',fCat='all',cur=null,tab='',saveT=null;
 const purl=pid=>urls.get(pid)||'';
@@ -660,7 +671,7 @@ async function load(){
   if(sync.clientId&&sync.connected){loadGis();if(tokenOk())syncNow(false)}
   renderSyncBtn();
 }
-function fix(i){i.photos=i.photos||[];i.texts=i.texts||{};i.priceHist=i.priceHist||[];i.place=i.place||'';i.reserved=i.reserved||null;
+function fix(i){i.flags=i.flags||[];i.note=i.note||'';i.photos=i.photos||[];i.texts=i.texts||{};i.priceHist=i.priceHist||[];i.place=i.place||'';i.reserved=i.reserved||null;
   if(Array.isArray(i.on)){const o={};i.on.forEach(p=>o[p]=i.updated||Date.now());i.on=o}i.on=i.on||{};return i}
 const saveMeta=(stamp=true)=>{put('meta',{k:'cats',v:cats}).catch(()=>{});put('meta',{k:'plats',v:plats}).catch(()=>{});if(stamp){sync.metaUpdated=Date.now();saveSync();dirty()}};
 const saveAi=()=>put('meta',{k:'ai',v:ai}).catch(()=>{});
@@ -704,18 +715,20 @@ function render(){
   $('cheer').textContent=!t?'Tap “New item” and take the first photo — or drag photos onto this page.':n.sold+n.gone===t?'Everything is gone. Well done!':
     `${n.sold} sold so far · ${n.online} online${rs?` (${rs} reserved)`:''} · ${todo} still to get online`;
   const used=[...new Set([...cats,...items.map(i=>i.cat).filter(Boolean)])];
-  $('catChips').innerHTML=`<button class="chip" id="hideChip" aria-pressed="${hideDone}">Hide sold</button>`+[['all','All'],...used.map(c=>[c,c])].map(([v,l])=>{const k=v==='all'?t:items.filter(i=>i.cat===v).length;
+  const nf=items.filter(flagged).length;
+  $('catChips').innerHTML=`<button class="chip" id="hideChip" aria-pressed="${hideDone}">Hide sold</button>`+(nf||onlyFlag?`<button class="chip flagchip" id="flagChip" aria-pressed="${onlyFlag}">Flagged <span style="opacity:.6">${nf}</span></button>`:'')+[['all','All'],...used.map(c=>[c,c])].map(([v,l])=>{const k=v==='all'?t:items.filter(i=>i.cat===v).length;
     return `<button class="chip" data-cat="${esc(v)}" aria-pressed="${fCat===v}">${esc(l)} <span style="opacity:.55">${k}</span></button>`}).join('')+
     (items.some(i=>!i.cat)?`<button class="chip" data-cat="__none" aria-pressed="${fCat==='__none'}">No category</button>`:'');
-  const match=i=>{const s=status(i);if(hideDone&&i.sold&&fSt!=='sold'&&!(fSt==='attn'&&attn(i)))return false;
+  const match=i=>{const s=status(i);if(onlyFlag&&!flagged(i))return false;if(hideDone&&i.sold&&fSt!=='sold'&&!(fSt==='attn'&&attn(i)))return false;
     return fSt==='all'||(fSt==='attn'?attn(i):fSt==='red'?(s==='photo'||s==='expired'):fSt==='sold'?i.sold:s===fSt)};
-  const qq=$('q').value.trim().toLowerCase(),hit=i=>!qq||[i.title,i.brand,i.size,i.cat,i.place,i.desc,i.reserved&&i.reserved.note].join(' ').toLowerCase().includes(qq);
+  const qq=$('q').value.trim().toLowerCase(),hit=i=>!qq||[i.title,i.brand,i.size,i.cat,i.place,i.desc,i.note,i.reserved&&i.reserved.note].join(' ').toLowerCase().includes(qq);
   const since=i=>{const l=live(i);return l.length?Math.min(...l.map(p=>i.on[p])):Infinity};
   const so2=$('sort').value,cmp={new:(a,b)=>b.created-a.created,old:(a,b)=>a.created-b.created,long:(a,b)=>since(a)-since(b)||b.created-a.created,hi:(a,b)=>num(b.price)-num(a.price),lo:(a,b)=>num(a.price)-num(b.price)}[so2];
   const list=items.filter(i=>match(i)&&(fCat==='all'||(fCat==='__none'?!i.cat:i.cat===fCat))).filter(hit).sort(cmp);
   $('grid').innerHTML=list.length?list.map(i=>{const s=status(i),p=i.photos[0],ps=Object.keys(i.on);
     const w=takeDown(i)?'Take ads down':i.sold?'':ps.some(x=>expired(i,x))?'Ran out':ps.some(x=>soon(i,x))?'Runs out soon':'';
-    const tags=(aiBusy.has(i.id)?'<span class="tag aiw">AI writing…</span>':'')+(w?`<span class="tag warn">${w}</span>`:'')+(!i.sold&&i.reserved?`<span class="tag res">Reserved${i.reserved.note?': '+esc(i.reserved.note):''}</span>`:'')+
+    const ftags=i.sold?'':(i.flags||[]).map(k=>`<span class="tag flg">${(FLAGS.find(f=>f[0]===k)||[,k])[1]}</span>`).join('')+((i.note||'').trim()?`<span class="tag flg">${esc(i.note.length>28?i.note.slice(0,27)+'…':i.note)}</span>`:'');
+    const tags=ftags+(aiBusy.has(i.id)?'<span class="tag aiw">AI writing…</span>':'')+(w?`<span class="tag warn">${w}</span>`:'')+(!i.sold&&i.reserved?`<span class="tag res">Reserved${i.reserved.note?': '+esc(i.reserved.note):''}</span>`:'')+
       (dropDue(i)?'<span class="tag low">Lower price?</span>':'')+'';
     const pr=i.gone?'':i.sold&&i.soldPrice?eur(num(i.soldPrice)):i.price?esc(i.price)+' €':'';
     return `<div class="card ${s}" data-id="${i.id}" role="button" tabindex="0" style="--c:${ST[s].c}"><div class="th">${p?`<img src="${purl(p)}" alt="" loading="lazy">`:'No photo'}</div><div class="mid"><b>${esc(i.title||i.cat||'New item')}</b><small>${esc([i.cat||'No category',i.brand,i.size].filter(Boolean).join(' · '))}${pr?' · '+pr:''}</small>${tags?`<div class="tags">${tags}</div>`:''}${i.sold&&!i.gone?`<div class="ps"><button class="pchip${i.paid?' on':''}" data-paid="${i.id}">Paid</button><button class="pchip${i.sent?' on':''}" data-sent="${i.id}">Sent</button></div>`:''}</div><button class="light" data-lights="${i.id}" title="Where is it online?" aria-label="${ST[s].l} — show sites"></button><label class="ck"><input type="checkbox" data-sold="${i.id}"${i.sold?' checked':''}><span>Sold</span></label></div>`}).join(''):
@@ -725,7 +738,7 @@ $('q').oninput=()=>render();
 $('sort').value=sortV;$('sort').onchange=e=>{try{localStorage.setItem('sb_sort',e.target.value)}catch(_){}render()};
 $('stats').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;fSt=fSt===b.dataset.st?'all':b.dataset.st;render()};
 $('banner').onclick=()=>{fSt=fSt==='attn'?'all':'attn';render()};
-$('catChips').onclick=e=>{if(e.target.closest('#hideChip')){hideDone=!hideDone;try{localStorage.setItem('sb_hide',hideDone?'1':'')}catch(_){}render();return}const b=e.target.closest('[data-cat]');if(!b)return;fCat=b.dataset.cat;render()};
+$('catChips').onclick=e=>{if(e.target.closest('#flagChip')){onlyFlag=!onlyFlag;render();return}if(e.target.closest('#hideChip')){hideDone=!hideDone;try{localStorage.setItem('sb_hide',hideDone?'1':'')}catch(_){}render();return}const b=e.target.closest('[data-cat]');if(!b)return;fCat=b.dataset.cat;render()};
 $('grid').onclick=e=>{if(e.target.closest('.ck'))return;
   const lt=e.target.closest('[data-lights]');if(lt)return openSites(lt.dataset.lights);
   const pc=e.target.closest('[data-paid],[data-sent]');if(pc){const it=items.find(i=>i.id===(pc.dataset.paid||pc.dataset.sent));if(!it)return;
@@ -739,7 +752,7 @@ $('grid').addEventListener('change',e=>{const id=e.target.dataset.sold;if(!id)re
 async function newItem(files){if(!files.length)return;
   const it=fix({id:uid(),created:Date.now(),updated:Date.now(),cat:'',title:'',price:'',desc:'',photos:[],on:{},texts:{},sold:false});
   items.push(it);toast('Saving photos…');await addPhotos(it,files);openItem(it.id);render();
-  if(ai.auto&&ai.keys[ai.prov]){aiAutoIds.add(it.id);runAI(it);toast('New item — the AI is writing in the background')}else toast('New item created')}
+  if(ai.auto&&ai.keys[ai.prov]&&!aiBlocked()){aiAutoIds.add(it.id);runAI(it);toast('New item — the AI is writing in the background')}else toast('New item created')}
 $('newCam').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
 $('dzIn').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
 $('newLib').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
@@ -757,7 +770,7 @@ document.addEventListener('drop',async e=>{if(!hasFiles(e))return;e.preventDefau
 
 /* ---------- item ---------- */
 function openItem(id){cur=items.find(i=>i.id===id);if(!cur)return;tab='';
-  $('fTitle').value=cur.title||'';$('fPrice').value=cur.price||'';$('fPlace').value=cur.place||'';$('fBrand').value=cur.brand||'';$('fSize').value=cur.size||'';$('fRes').value=cur.reserved?cur.reserved.note||'':'';
+  $('fTitle').value=cur.title||'';$('fPrice').value=cur.price||'';$('fPlace').value=cur.place||'';$('fNote').value=cur.note||'';$('fBrand').value=cur.brand||'';$('fSize').value=cur.size||'';$('fRes').value=cur.reserved?cur.reserved.note||'':'';
   $('places').innerHTML=[...new Set(items.map(i=>i.place).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   renderItem();$('itemView').hidden=false;$('itemFoot').hidden=false;$('itemView').scrollTop=0}
 function renderTabs(){const it=cur;
@@ -782,6 +795,7 @@ function renderItem(){const it=cur,s=status(it);
       <span class="pb">${!it.sold&&on&&(ex||so)?`<button class="btn" data-renew="${esc(n)}">Renewed</button>`:''}${p.url&&!it.sold?`<button class="btn ${on&&!ex?'':'dark'}" data-post="${esc(n)}">Post</button>`:''}</span>
       <small class="${ex||sd?'r':''}">${info}</small></div>`}).join('');
   renderSold();renderRes();renderDrop();
+  $('flagChips').innerHTML=FLAGS.map(([k,l])=>`<button class="chip flag" data-flag="${k}" aria-pressed="${it.flags.includes(k)}">${l}</button>`).join('');
   $('condChips').innerHTML=COND.map(([k,l,de])=>`<button class="chip" data-cond="${k}" aria-pressed="${it.cond===k}">${l}<small>${de}</small></button>`).join('');
   $('pkgChips').innerHTML=PKG.map(([k,l,de])=>`<button class="chip" data-pkg="${k}" aria-pressed="${it.pkg===k}">${l}<small>${de}</small></button>`).join('');
   setTimeout(renderAiBtn);const key=ai.keys[ai.prov];$('aiHint').innerHTML=key?'Tip: write a few hints first (size, flaws, how often worn) — the AI uses them.':'Add your AI key in <u>Settings</u> to use this.';
@@ -841,6 +855,9 @@ $('cpSize').onclick=()=>{if(!(cur.size||'').trim())return toast('No size yet');c
 $('cpDet').onclick=()=>{const c=COND.find(x=>x[0]===cur.cond),k=PKG.find(x=>x[0]===cur.pkg);
   const t=[cur.brand&&'Marke: '+cur.brand,cur.size&&'Größe: '+cur.size,c&&'Zustand: '+c[2],k&&'Paketgröße: '+k[2]].filter(Boolean).join('\n');
   if(!t)return toast('No details yet');copy(t,'Details copied')};
+$('flagChips').onclick=e=>{const b=e.target.closest('[data-flag]');if(!b)return;const k=b.dataset.flag;
+  cur.flags=cur.flags.includes(k)?cur.flags.filter(x=>x!==k):[...cur.flags,k];persistSoon();renderItem()};
+$('fNote').oninput=e=>{cur.note=e.target.value;persistSoon()};
 $('fPlace').oninput=e=>{cur.place=e.target.value;persistSoon()};
 $('resBtn').onclick=()=>{cur.reserved=cur.reserved?null:{note:$('fRes').value||'',at:Date.now()};persistSoon();renderItem();if(cur.reserved){$('fRes').focus();toast('Reserved')}};
 $('fRes').oninput=e=>{if(cur.reserved){cur.reserved.note=e.target.value;persistSoon()}};
@@ -912,24 +929,42 @@ Return ONLY JSON, no other text, in this form:
 Site styles: Kleinanzeigen — full sentences, condition, pick-up/shipping; Vinted — short, brand/size/condition up front, a few relevant search words at the end; eBay — clear, factual, item details first; Marktplaats — a Dutch site: write that text in Dutch (Nederlands), friendly and clear, with pick-up (ophalen) or shipping (verzenden); others — like the general text.`}
 const looksKey=v=>/^(AIza|sk-)/.test(v||'');
 function modelFor(p){let m=(ai.models[p]||'').trim().replace(/^models\//,'');if(!m||looksKey(m)||!/^[\w.\-]+$/.test(m))m=PROV[p].m;return m}
+function pacificMidnight(){const f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const [h,m,sec]=f.format(new Date()).split(':').map(Number);return Date.now()+((24-(h%24))*3600-m*60-sec)*1000}
+const secs=v=>{let t=0;String(v||'').replace(/([\d.]+)(ms|h|m|s)/g,(_,n,u)=>{t+=+n*({ms:.001,s:1,m:60,h:3600}[u])});return t||(parseFloat(v)||0)};
+function aiErr(p,r,j){const e=new Error(j&&j.error&&j.error.message||String(r.status));e.status=r.status;
+  if(r.status===429){const det=(j&&j.error&&j.error.details)||[];
+    if(p==='gemini'){const ri=det.find(d=>/RetryInfo/.test(d['@type']||'')),qf=det.find(d=>/QuotaFailure/.test(d['@type']||''));
+      const ids=JSON.stringify(qf||'')+' '+e.message;
+      const rd=secs(ri&&ri.retryDelay);if(/PerDay|per day|daily/i.test(ids)||rd>3600||(!ri&&/quota/i.test(e.message))){e.limit='day';e.until=pacificMidnight()}else{e.limit='minute';e.until=Date.now()+Math.max(5,Math.ceil(secs(ri&&ri.retryDelay)||30))*1000}}
+    else{if(j&&j.error&&(j.error.code==='insufficient_quota'||j.error.type==='insufficient_quota'))e.limit='credits';
+      else{e.limit='minute';e.until=Date.now()+Math.max(5,Math.ceil(secs(r.headers.get('retry-after')||r.headers.get('x-ratelimit-reset-requests'))||30))*1000}}}
+  return e}
+const whenTxt=t=>{const d=new Date(t),today=new Date().toDateString()===d.toDateString(),tm=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});return today?'at '+tm:'tomorrow at '+tm};
+const aiBlocked=()=>ai.until&&ai.until>Date.now()&&ai.untilProv===ai.prov;
 async function callAI(text,imgs,model){const p=ai.prov,key=ai.keys[p];model=model||modelFor(p);let r,j;
   if(p==='gemini'){r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
       body:JSON.stringify({contents:[{parts:[...imgs.map(d=>({inline_data:{mime_type:'image/jpeg',data:d.split(',')[1]}})),{text}]}],generationConfig:{responseMimeType:'application/json'}})});
-    j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);return j.candidates[0].content.parts.map(x=>x.text||'').join('')}
+    j=await r.json().catch(()=>({}));if(!r.ok)throw aiErr(p,r,j);return j.candidates[0].content.parts.map(x=>x.text||'').join('')}
   r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},
     body:JSON.stringify({model,response_format:{type:'json_object'},messages:[{role:'user',content:[{type:'text',text},...imgs.map(d=>({type:'image_url',image_url:{url:d}}))]}]})});
-  j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);return j.choices[0].message.content}
+  j=await r.json().catch(()=>({}));if(!r.ok)throw aiErr(p,r,j);return j.choices[0].message.content}
 const aiBusy=new Set();let aiRunning=0;const aiWait=[];
 const nameOf=it=>it.title||it.cat||'your item';
 const aiAutoIds=new Set();
-function renderAiBtn(){if(!cur)return;const busy=aiBusy.has(cur.id),auto=aiAutoIds.has(cur.id);$('aiBtn').disabled=busy;$('aiTxt').textContent=busy?'AI is writing…':'Fill in with AI';
+function renderAiBtn(){if(!cur)return;const busy=aiBusy.has(cur.id),auto=aiAutoIds.has(cur.id);$('aiBtn').disabled=busy;$('aiTxt').textContent=busy?'AI is writing…':aiBlocked()?'AI resets '+whenTxt(ai.until):'Fill in with AI';
+  if(!busy&&aiBlocked())$('aiHint').textContent=`You've used today's free AI limit. It resets ${whenTxt(ai.until)} (midnight in California).`;
   if(busy)$('aiHint').textContent=auto?'The AI started by itself for this new item (you can turn that off in Settings → AI writing). The text appears in a moment — meanwhile you can go on with the next item.':'The AI is writing in the background — you can go on with the next item.'}
-async function runAI(it){
+async function runAI(it){if(aiBlocked()){toast(`Free daily AI limit reached — it resets ${whenTxt(ai.until)}`);return}
   aiBusy.add(it.id);renderAiBtn();render();
   if(aiRunning>=3)await new Promise(res=>aiWait.push(res));aiRunning++;
   try{const imgs=[];for(const p of it.photos.slice(0,4))imgs.push(await toData(await shrink(await blobOf(p),1024,.8)));
-    let raw;try{raw=await callAI(prompt(it),imgs)}catch(err){const used=modelFor(ai.prov);
-      if(/model/i.test(String(err.message))&&used!==PROV[ai.prov].m){raw=await callAI(prompt(it),imgs,PROV[ai.prov].m);ai.models[ai.prov]='';saveAi()}else throw err}
+    let raw,tries=0,mdl;
+    for(;;){try{raw=await callAI(prompt(it),imgs,mdl);break}catch(err){
+      if(err.limit==='minute'&&tries<3&&err.until-Date.now()<=120000){tries++;const w=Math.ceil((err.until-Date.now())/1000);
+        toast(`AI is busy (limit per minute) — trying again in ${w} s`);await new Promise(res=>setTimeout(res,err.until-Date.now()));continue}
+      if(!err.limit&&!mdl&&/model/i.test(String(err.message))&&modelFor(ai.prov)!==PROV[ai.prov].m){mdl=PROV[ai.prov].m;ai.models[ai.prov]='';saveAi();continue}
+      throw err}}
     const d=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
     if(!items.includes(it))return;
     if(d.title)it.title=String(d.title);if(!it.cat&&cats.includes(d.category))it.cat=d.category;
@@ -940,6 +975,9 @@ async function runAI(it){
     await persist(it);dirty();
     toast(cur===it?'Done — check and edit the text':`Text ready: ${nameOf(it)}`)}
   catch(e){const m=String(e.message||e),w=cur===it?'':` (${nameOf(it)})`;
+    if(e.limit==='day'){ai.until=e.until;ai.untilProv=ai.prov;saveAi();toast(`Free daily AI limit reached — it resets ${whenTxt(e.until)}`);return}
+    if(e.limit==='credits'){toast('Your ChatGPT credits are used up — top up at platform.openai.com, or switch to Gemini');return}
+    if(e.limit==='minute'){toast('The AI is still busy — try again in a minute'+w);return}
     toast((/401|invalid|api key|auth|permission/i.test(m)?'The API key was not accepted':/fetch|network/i.test(m)?'No connection to the AI':'AI error: '+m.slice(0,70))+w)}
   finally{aiBusy.delete(it.id);aiAutoIds.delete(it.id);aiRunning--;const n=aiWait.shift();n&&n();
     if(cur===it){$('fTitle').value=it.title||'';$('fPrice').value=it.price||'';$('fBrand').value=it.brand||'';$('fSize').value=it.size||'';renderItem()}else if(!cur)render()}}
@@ -964,7 +1002,7 @@ function renderAi(){const p=PROV[ai.prov];
   $('aiAuto').checked=!!ai.auto;$('aiLang').value=ai.lang||'';$('aiStd').value=ai.std||'';
   $('keyLink').innerHTML=`Get a ${p.l} key at <a href="${p.link}" target="_blank" rel="noopener">${p.link.replace('https://','')}</a>`}
 function renderSums(){
-  $('sumAi').textContent=PROV[ai.prov].l+(ai.keys[ai.prov]?' · ready':' · add your key');
+  $('sumAi').textContent=PROV[ai.prov].l+(aiBlocked()?' · limit reached, resets '+whenTxt(ai.until):ai.keys[ai.prov]?' · ready':' · add your key');
   $('sumSites').textContent=plats.map(p=>p.name).join(', ')||'None';
   $('sumCats').textContent=cats.join(', ')||'None';
   $('sumSync').textContent=sync.connected?(sync.lastSync?'Google Drive · synced '+new Date(sync.lastSync).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Google Drive · connected'):'Not connected';
