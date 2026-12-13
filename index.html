@@ -393,7 +393,8 @@ const all=store=>req(store,'readonly',(s,m)=>s?s.getAll():[...m.values()]);
 
 /* ---------- state ---------- */
 let items=[],cats=['Shoes','Children','Household','Games','Clothing'],plats=DEF_PLATS.map(p=>({...p}));
-let sync={clientId:'',folder:'',deleted:{},metaUpdated:0,lastSync:0,connected:false};
+const DEF_CLIENT='568167692733-4lf1io0cjge1vrets3vt3osktbmrj497.apps.googleusercontent.com';
+let sync={clientId:DEF_CLIENT,folder:'',deleted:{},metaUpdated:0,lastSync:0,connected:false};
 let ai={prov:'claude',keys:{claude:'',gemini:'',openai:''},models:{},lang:'Deutsch',std:''};
 let hideDone=false;try{hideDone=!!localStorage.getItem('sb_hide')}catch(e){}
 let sortV='new';try{sortV=localStorage.getItem('sb_sort')||'new'}catch(e){}
@@ -422,6 +423,7 @@ async function load(){
   try{items=(await all('items'))||[]}catch(e){items=[]}
   try{const m=await all('meta');m.forEach(x=>{if(x.k==='cats')cats=x.v;if(x.k==='plats')plats=x.v;if(x.k==='opts')opts={...opts,...x.v};if(x.k==='sync')sync={...sync,...x.v};if(x.k==='ai')ai={...ai,...x.v,keys:{...ai.keys,...(x.v.keys||{})}}})}catch(e){}
   plats=plats.map(p=>typeof p==='string'?(DEF_PLATS.find(d=>d.name===p)||{name:p,url:'',days:0}):p);
+  if(!sync.clientId)sync.clientId=DEF_CLIENT;
   items.forEach(fix);
   if(!opts.mp){if(!plats.some(p=>/marktplaats/i.test(p.name))){const k=plats.findIndex(p=>p.name==='Vinted');plats.splice(k<0?plats.length:k+1,0,{name:'Marktplaats',url:'https://www.marktplaats.nl/plaats',days:0});saveMeta()}opts.mp=1;put('meta',{k:'opts',v:opts}).catch(()=>{})}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
