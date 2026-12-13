@@ -211,7 +211,8 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
     <div class="photos" id="photos"></div>
     <p class="hint">You can also drag photos from a folder onto this screen.</p>
 
-    <section class="sec"><h2>The item</h2>
+    <section class="sec"><div class="hrow"><h2>The item</h2><button class="ai sm" id="aiBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg><span id="aiTxt">Fill in with AI</span></button></div>
+    <p class="hint" id="aiHint">The AI looks at the photos and fills in title, price, details and the texts. Tip: write a few hints in the description first (size, flaws) — it uses them.</p>
     <span class="lbl" id="catLbl">Category</span>
     <div class="cats" id="itemCats"></div>
 
@@ -234,8 +235,6 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
     </section>
 
     <section class="sec"><h2>Description</h2>
-    <button class="ai" id="aiBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg><span id="aiTxt">AI suggest title, price, details and text</span></button>
-    <p class="hint" id="aiHint">Tip: write a few hints first (size, flaws, how often worn) — the AI uses them.</p>
     <div class="tabs" id="tabs" style="margin-top:14px"></div>
     <textarea id="fDesc" placeholder="Condition, size, brand, pick-up or shipping…"></textarea>
     <div class="btns"><button class="btn" id="cpDesc">Copy this text</button></div>
@@ -298,60 +297,69 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
 <div class="modal" id="setView" hidden role="dialog" aria-modal="true" aria-label="Settings"><div class="panel">
   <div class="sh"><b style="font-size:20px;padding-left:12px">Settings</b><span class="sp"></span><button class="done" id="setBack">Done</button></div>
   <div class="body">
-    <span class="lbl">AI for descriptions</span>
-    <div class="seg" id="provSeg"></div>
-    <label class="field">API key<input type="password" id="aiKey" autocomplete="off" placeholder="Paste your key"></label>
-    <p class="note" id="keyLink"></p>
-    <label class="field">Model<input type="text" id="aiModel" autocomplete="off"></label>
-    <label class="field">Language of the texts<input type="text" id="aiLang" placeholder="Deutsch"></label>
-    <label class="field">Always add at the end of every description<textarea id="aiStd" placeholder="e.g. Privatverkauf, keine Garantie und Rücknahme. Abholung in … oder Versand gegen Aufpreis."></textarea></label>
-    <p class="note">Your keys stay on this device and go only to the AI you choose. Each suggestion costs a fraction of a cent on your own AI account.</p>
+    <details class="grp"><summary><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span><span class="gt">AI writing<small id="sumAi"></small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="gb">
+        <div class="seg" id="provSeg"></div>
+        <label class="field">API key<input type="password" id="aiKey" autocomplete="off" placeholder="Paste your key"></label>
+        <p class="note" id="keyLink"></p>
+        <label class="field">Language of the texts<input type="text" id="aiLang" placeholder="Deutsch"></label>
+        <label class="field">Always add at the end of every description<textarea id="aiStd" placeholder="e.g. Privatverkauf, keine Garantie und Rücknahme. Abholung in … oder Versand gegen Aufpreis."></textarea></label>
+        <p class="note">Your key stays on this device. Each suggestion costs a fraction of a cent on your own AI account.</p>
+        <details class="adv"><summary>Advanced</summary><label class="field">Model (leave empty for the default)<input type="text" id="aiModel" autocomplete="off"></label></details>
+      </div>
+    </details>
 
-    <span class="lbl">Selling sites</span>
-    <div class="list" id="platList"></div>
-    <form class="addrow" id="platForm"><input type="text" id="platIn" placeholder="New site"><button class="btn">Add</button></form>
-    <label class="field">Suggest a lower price after this many days online<input type="number" min="3" inputmode="numeric" id="dropDays"></label>
-    <p class="note">“Runs for” is how many days a listing stays online on that site. SellBox warns you 5 days before it ends. 0 = never runs out.</p>
+    <details class="grp"><summary><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11H3z"/><path d="M9 20v-6h6v6"/></svg></span><span class="gt">Selling sites<small id="sumSites"></small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="gb">
+        <div class="list" id="platList"></div>
+        <form class="addrow" id="platForm"><input type="text" id="platIn" placeholder="Add a site"><button class="btn">Add</button></form>
+        <p class="note">“Runs for”: how many days a listing stays online. You get a warning 5 days before it ends. 0 = never runs out.</p>
+        <label class="field">Suggest a lower price after … days online<input type="number" min="3" inputmode="numeric" id="dropDays"></label>
+      </div>
+    </details>
 
-    <span class="lbl">Categories</span>
-    <div class="list" id="catList"></div>
-    <form class="addrow" id="catForm"><input type="text" id="catIn" placeholder="New category"><button class="btn">Add</button></form>
+    <details class="grp"><summary><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="gt">Categories<small id="sumCats"></small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="gb">
+        <div class="list" id="catList"></div>
+        <form class="addrow" id="catForm"><input type="text" id="catIn" placeholder="Add a category"><button class="btn">Add</button></form>
+      </div>
+    </details>
 
-    <span class="lbl">Google Drive sync</span>
-    <div class="list" style="padding:14px">
-      <p class="note" id="gStatus" style="margin:0 0 4px;color:var(--ink);font-weight:600">Not connected</p>
-      <p class="note" style="margin:0">Photos and items are kept in a “SellBox” folder in your Google Drive. Connect the same Google account on your phone and computer and both show the same items.</p>
-      <label class="field">Google Client ID<input type="text" id="gClient" autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
-      <div class="btns"><button class="btn dark" id="gConnect">Connect and sync</button><button class="btn" id="gOff" hidden>Disconnect</button></div>
-      <details style="margin-top:12px;font-size:14px;color:var(--mute)"><summary style="cursor:pointer;color:var(--ink);font-weight:600;min-height:32px">How to get a Client ID (one time, about 10 minutes)</summary>
-        <ol style="padding-left:20px;line-height:1.55">
-          <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" style="color:var(--ink)">console.cloud.google.com</a> and create a new project, e.g. “SellBox”.</li>
-          <li>APIs &amp; Services → Library → search “Google Drive API” → Enable.</li>
-          <li>APIs &amp; Services → OAuth consent screen → External. Fill in the app name and your e-mail. Under Test users, add your Google account (and anyone else who will use it).</li>
-          <li>Credentials → Create credentials → OAuth client ID → Web application.</li>
-          <li>Under “Authorized JavaScript origins” add the address where SellBox is hosted, e.g. <code>https://yourname.github.io</code> (no path, no slash at the end).</li>
-          <li>Copy the Client ID into the field above and tap “Connect and sync”.</li>
-        </ol>
-        SellBox only gets access to files it created itself, not to the rest of your Drive. Use a separate project and Client ID just for SellBox — not the one of any other app — so it never sees their files.</details>
-    </div>
+    <details class="grp"><summary><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 01-.6-8.96A6 6 0 0118 8.5a4 4 0 01-.5 9.5z"/></svg></span><span class="gt">Sync &amp; backup<small id="sumSync"></small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="gb">
+        <p class="note" id="gStatus" style="margin:0 0 4px;color:var(--ink);font-weight:600">Not connected</p>
+        <p class="note" style="margin:0">Keeps your items and photos in a “SellBox” folder in Google Drive, so your phone and computer show the same.</p>
+        <div class="btns"><button class="btn dark" id="gConnect">Connect and sync</button><button class="btn" id="gOff" hidden>Disconnect</button></div>
+        <span class="lbl">Backup file</span>
+        <div class="btns" style="margin-top:0"><button class="btn" id="expBtn">Export backup</button><label class="btn" style="cursor:pointer">Import backup<input class="vh" type="file" accept=".json,application/json" id="impIn"></label></div>
+        <p class="note" id="storeNote">A single file with all items and photos. Your AI key is not included.</p>
+        <details class="adv"><summary>Advanced</summary>
+          <label class="field">Google Client ID<input type="text" id="gClient" autocomplete="off" placeholder="…apps.googleusercontent.com"></label>
+          <p class="note">Already filled in for SellBox. Only change it if you set up your own Google project: Google Cloud Console → enable the Google Drive API → OAuth consent screen with yourself as test user → OAuth client ID (Web application) with the app's domain as JavaScript origin, e.g. <code>https://imsreform.github.io</code>.</p>
+        </details>
+      </div>
+    </details>
 
-    <span class="lbl">Photos on your iPhone</span>
-    <div class="list" style="padding:14px"><p class="note" style="margin:0 0 10px">Keep the photos you post in their own “SellBox” album, so you find them quickly on Kleinanzeigen, Vinted or Marktplaats.</p><button class="btn" id="phHelpSet">Show me how</button></div>
+    <details class="grp"><summary><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg></span><span class="gt">Help<small id="sumHelp"></small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="gb">
+        <span class="lbl" style="margin-top:4px">What the lights mean</span>
+        <div class="list">
+          <div class="li"><span class="lg"><i class="dot" style="background:var(--red)"></i>Red — photos only, or the listing ran out</span></div>
+          <div class="li"><span class="lg"><i class="dot" style="background:var(--yellow)"></i>Yellow — description written</span></div>
+          <div class="li"><span class="lg"><i class="dot" style="background:var(--green)"></i>Green — online on at least one site</span></div>
+          <div class="li"><span class="lg"><i class="dot" style="background:#a3a3a7"></i>Grey — sold or given away</span></div>
+        </div>
+        <span class="lbl">Photos on your iPhone</span>
+        <button class="btn" id="phHelpSet">Keep photos in a “SellBox” album</button>
+      </div>
+    </details>
 
-    <span class="lbl">Backup</span>
-    <div class="btns" style="margin-top:0"><button class="btn" id="expBtn">Export backup</button><label class="btn" style="cursor:pointer">Import backup<input class="vh" type="file" accept=".json,application/json" id="impIn"></label></div>
-    <p class="note" id="storeNote">Everything is stored only on this device. Export a backup now and then. API keys are not included in the backup.</p>
-
-    <span class="lbl">Colours</span>
-    <div class="list">
-      <div class="li"><span style="display:flex;gap:10px;align-items:center"><i class="dot" style="background:var(--red)"></i>Red — photos only, or the listing ran out</span></div>
-      <div class="li"><span style="display:flex;gap:10px;align-items:center"><i class="dot" style="background:var(--yellow)"></i>Yellow — description written</span></div>
-      <div class="li"><span style="display:flex;gap:10px;align-items:center"><i class="dot" style="background:var(--green)"></i>Green — online on at least one site</span></div>
-      <div class="li"><span style="display:flex;gap:10px;align-items:center"><i class="dot" style="background:var(--black)"></i>Black — sold</span></div>
-    </div>
-
-    <span class="lbl">App</span>
-    <div class="list" style="padding:14px"><p class="note" style="margin:0 0 10px" id="verNote"></p><button class="btn" id="updBtn">Check for updates</button></div>
+    <details class="grp"><summary><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M11 18h2"/></svg></span><span class="gt">App<small id="sumApp"></small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="gb">
+        <p class="note" style="margin:0 0 10px" id="verNote"></p>
+        <button class="btn" id="updBtn">Check for updates</button>
+      </div>
+    </details>
 
     <p class="about">Developed by: Gabriel Porras<br>Technology: Claude AI (Anthropic)</p>
   </div>
@@ -494,6 +502,27 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 .list{border:0}
 .seg{border-radius:14px}
 .toast{font-weight:600;border-radius:14px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0}
+.hrow h2{margin:0!important}
+.ai.sm{width:auto;height:42px;margin:0;padding:0 16px 0 14px;font-size:15px;border-radius:21px;flex:none;gap:8px}
+.ai.sm svg{width:18px;height:18px}
+#aiHint{margin-top:10px}
+.grp{background:var(--card);border-radius:18px;margin-bottom:10px;overflow:hidden}
+.grp>summary{list-style:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;cursor:pointer}
+.grp>summary::-webkit-details-marker{display:none}
+.gi{width:38px;height:38px;border-radius:12px;background:var(--soft);display:grid;place-items:center;flex:none}
+.gi svg{width:20px;height:20px}
+.gt{flex:1;min-width:0;font-family:var(--wide);font-stretch:110%;font-weight:700;font-size:16px}
+.gt small{display:block;font-family:"Archivo",sans-serif;font-stretch:100%;font-weight:500;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{width:18px;height:18px;color:var(--mute);transition:transform .2s;flex:none}
+.grp[open] .chev{transform:rotate(90deg)}
+.gb{padding:2px 16px 18px;border-top:1px solid var(--line)}
+.gb>.seg{margin-top:14px}
+.gb .list{background:var(--soft)}
+.gb .pl{border-color:var(--line)}
+.gb .pl input{background:var(--card)}
+.adv{margin-top:14px}.adv>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.lg{display:flex;gap:10px;align-items:center}
 .hlp{display:block;margin:2px 0 10px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:36px;text-align:left}
 .hh{font-family:var(--wide);font-stretch:112%;font-weight:800;font-size:17px;margin:20px 0 8px}
 .steps{margin:0;padding-left:22px;line-height:1.5}.steps li{margin-bottom:8px}
@@ -540,7 +569,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const APP_VER='2026.12.13';
+const APP_VER='2026.12.13c';
 const DAY=864e5,SOON=5;
 const ST={photo:{c:'var(--red)',l:'Photos only',k:'red'},expired:{c:'var(--red)',l:'Ran out',k:'red'},desc:{c:'var(--yellow)',l:'Described',k:'yellow'},online:{c:'var(--green)',l:'Online',k:'green'},sold:{c:'var(--black)',l:'Sold',k:'black'},gone:{c:'var(--mute)',l:'Given away',k:'grey'}};
 const COND=[['new_tags','New with tags','Neu mit Etikett'],['new','New, no tags','Neu ohne Etikett'],['very_good','Very good','Sehr gut'],['good','Good','Gut'],['ok','Satisfactory','Zufriedenstellend']];
@@ -826,7 +855,7 @@ Write everything in ${ai.lang||'Deutsch'}.
 Rules: be honest and friendly; mention brand, size, colour, material and visible condition only if you can see them or the seller said so; never invent details — where something important is unknown (e.g. size), write "[bitte ergänzen]" in the text language; no emojis; short paragraphs.
 ${ai.std?`End every description with this text exactly: """${ai.std}"""`:''}
 Return ONLY JSON, no other text, in this form:
-{"title":"listing title, max 60 characters","price":suggested asking price in euros as a number (realistic for a private used sale in Germany),"brand":"brand if visible or stated, else empty","size":"size if visible or stated, else empty","condition":"one of: new_tags, new, very_good, good, ok","package":"S, M or L — shipping package size: S = small (shoebox or smaller), M = medium (up to about 60×30×15 cm), L = large","description":"general description","sites":{${plats.map(p=>`"${p.name.replace(/"/g,'')}":"text tailored to ${p.name.replace(/"/g,'')}"`).join(',')}}}
+{"title":"listing title, max 60 characters","category":"the best fit of: ${cats.join(", ")}","price":suggested asking price in euros as a number (realistic for a private used sale in Germany),"brand":"brand if visible or stated, else empty","size":"size if visible or stated, else empty","condition":"one of: new_tags, new, very_good, good, ok","package":"S, M or L — shipping package size: S = small (shoebox or smaller), M = medium (up to about 60×30×15 cm), L = large","description":"general description","sites":{${plats.map(p=>`"${p.name.replace(/"/g,'')}":"text tailored to ${p.name.replace(/"/g,'')}"`).join(',')}}}
 Site styles: Kleinanzeigen — full sentences, condition, pick-up/shipping; Vinted — short, brand/size/condition up front, a few relevant search words at the end; eBay — clear, factual, item details first; Marktplaats — a Dutch site: write that text in Dutch (Nederlands), friendly and clear, with pick-up (ophalen) or shipping (verzenden); others — like the general text.`}
 const looksKey=v=>/^(AIza|sk-)/.test(v||'');
 function modelFor(p){let m=(ai.models[p]||'').trim().replace(/^models\//,'');if(!m||looksKey(m)||!/^[\w.\-]+$/.test(m))m=PROV[p].m;return m}
@@ -846,13 +875,13 @@ $('aiBtn').onclick=async()=>{
     let raw;try{raw=await callAI(prompt(),imgs)}catch(err){const used=modelFor(ai.prov);
       if(/model/i.test(String(err.message))&&used!==PROV[ai.prov].m){raw=await callAI(prompt(),imgs,PROV[ai.prov].m);ai.models[ai.prov]='';saveAi()}else throw err}
     const _r=raw,d=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
-    if(d.title)it.title=String(d.title);
+    if(d.title)it.title=String(d.title);if(!it.cat&&cats.includes(d.category))it.cat=d.category;
     const ok=v=>v&&!/ergänzen|unknown|unbekannt/i.test(String(v));if(ok(d.brand))it.brand=String(d.brand);if(ok(d.size))it.size=String(d.size);
     if(COND.some(c=>c[0]===d.condition))it.cond=d.condition;if(PKG.some(c=>c[0]===d.package))it.pkg=d.package;if(d.price!=null&&d.price!=='')it.price=String(d.price).replace('.',',');
     if(d.description)it.desc=String(d.description);if(d.sites)for(const [k,v] of Object.entries(d.sites))if(v)it.texts[k]=String(v);
     await persist(it);if(cur===it){$('fTitle').value=it.title;$('fPrice').value=it.price;$('fBrand').value=it.brand||'';$('fSize').value=it.size||'';renderItem()}toast('Done — check and edit the text')}
   catch(e){const m=String(e.message||e);toast(/401|invalid|api key|auth|permission/i.test(m)?'The API key was not accepted':/fetch|network/i.test(m)?'No connection to the AI':'AI error: '+m.slice(0,80))}
-  finally{btn.disabled=false;$('aiTxt').textContent='AI suggest title, price, details and text'}};
+  finally{btn.disabled=false;$('aiTxt').textContent='Fill in with AI'}};
 
 /* ---------- viewer & dialogs ---------- */
 function showViewer(i){$('vs').innerHTML=cur.photos.map(p=>`<div><img src="${purl(p)}" alt=""></div>`).join('');$('viewer').hidden=false;
@@ -868,7 +897,13 @@ function renderAi(){const p=PROV[ai.prov];
   $('aiKey').value=ai.keys[ai.prov]||'';$('aiModel').value=ai.models[ai.prov]||'';$('aiModel').placeholder=p.m;
   $('aiLang').value=ai.lang||'';$('aiStd').value=ai.std||'';
   $('keyLink').innerHTML=`Get a ${p.l} key at <a href="${p.link}" target="_blank" rel="noopener">${p.link.replace('https://','')}</a>`}
-function renderSet(){renderAi();renderG();$('verNote').textContent='Version '+APP_VER+(navigator.onLine===false?' · offline':'');$('dropDays').value=opts.dropDays;
+function renderSums(){
+  $('sumAi').textContent=PROV[ai.prov].l+(ai.keys[ai.prov]?' · ready':' · add your key');
+  $('sumSites').textContent=plats.map(p=>p.name).join(', ')||'None';
+  $('sumCats').textContent=cats.join(', ')||'None';
+  $('sumSync').textContent=sync.connected?(sync.lastSync?'Google Drive · synced '+new Date(sync.lastSync).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Google Drive · connected'):'Not connected';
+  $('sumHelp').textContent='Lights · photo album';$('sumApp').textContent='Version '+APP_VER}
+function renderSet(){renderSums();renderAi();renderG();$('verNote').textContent='Version '+APP_VER+(navigator.onLine===false?' · offline':'');$('dropDays').value=opts.dropDays;
   $('catList').innerHTML=cats.map((c,i)=>`<div class="li"><span>${esc(c)}</span><button data-dc="${i}" aria-label="Remove ${esc(c)}">×</button></div>`).join('')||'<div class="li">No categories</div>';
   $('platList').innerHTML=plats.map((p,i)=>`<div class="pl"><div class="h"><span>${esc(p.name)}</span><button data-dp="${i}" aria-label="Remove ${esc(p.name)}">×</button></div>
     <div class="g"><span>Runs for (days)</span><input type="number" min="0" inputmode="numeric" data-days="${i}" value="${+p.days||0}"></div>
@@ -890,8 +925,8 @@ $('phHelp').addEventListener('click',e=>{if(e.target===$('phHelp')||e.target.clo
 $('setView').addEventListener('click',e=>{if(e.target===$('setView'))$('setBack').click()});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('phHelp').hidden)return closePh();if(!$('setView').hidden)$('setBack').click()});
 $('setBack').onclick=()=>{document.body.style.overflow='';toast('Settings saved');dirty();$('setView').hidden=true;if(cur)renderItem();else render()};
-$('provSeg').onclick=e=>{const b=e.target.closest('[data-prov]');if(!b)return;ai.prov=b.dataset.prov;saveAi();renderAi()};
-$('aiKey').oninput=e=>{ai.keys[ai.prov]=e.target.value.trim();saveAi()};
+$('provSeg').onclick=e=>{const b=e.target.closest('[data-prov]');if(!b)return;ai.prov=b.dataset.prov;saveAi();renderAi();renderSums()};
+$('aiKey').oninput=e=>{ai.keys[ai.prov]=e.target.value.trim();saveAi();renderSums()};
 $('aiModel').oninput=e=>{const v=e.target.value.trim();
   if(looksKey(v)){ai.keys[ai.prov]=v;ai.models[ai.prov]='';saveAi();renderAi();toast('That was an API key — moved it to the key field');return}
   ai.models[ai.prov]=v;saveAi()};
@@ -976,7 +1011,7 @@ async function syncNow(interactive){
     await upload(DATA,data,'application/json',df&&df.id);
     sync.lastSync=Date.now();saveSync();if(changed&&!cur)render();if(interactive)toast('Synced with Google Drive');
   }catch(e){const m=String(e.message||e);syncErr=m==='need'?'':m==='auth'?'Google sign-in expired — tap to sync':m;if(m!=='need'&&interactive)toast(syncErr.slice(0,90))}
-  finally{syncing=false;renderSyncBtn();if(!$('setView').hidden)renderG()}}
+  finally{syncing=false;renderSyncBtn();if(!$('setView').hidden){renderG();renderSums()}}}
 function dirty(){if(!sync.connected)return;clearTimeout(dirtyT);dirtyT=setTimeout(()=>{if(tokenOk())syncNow(false);else renderSyncBtn()},2500)}
 function renderSyncBtn(){const b=$('syncBtn');b.hidden=!(sync.clientId&&sync.connected);
   b.className='icon'+(syncing?' busy':syncErr?' err':!tokenOk()?' need':'');
