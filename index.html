@@ -302,6 +302,7 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
         <div class="seg" id="provSeg"></div>
         <label class="field">API key<input type="password" id="aiKey" autocomplete="off" placeholder="Paste your key"></label>
         <p class="note" id="keyLink"></p>
+        <label class="tog"><input type="checkbox" id="aiAuto"><span>Start writing automatically for every new item<small>You can add the next item right away — the text appears when it's ready.</small></span></label>
         <label class="field">Language of the texts<input type="text" id="aiLang" placeholder="Deutsch"></label>
         <label class="field">Always add at the end of every description<textarea id="aiStd" placeholder="e.g. Privatverkauf, keine Garantie und Rücknahme. Abholung in [Ort] oder Versand gegen Aufpreis. Nichtraucherhaushalt."></textarea></label>
         <p class="note">Your key stays on this device. Each suggestion costs a fraction of a cent on your own AI account.</p>
@@ -411,6 +412,11 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
     <p class="note">Tip: empty the SellBox album now and then. They are only copies — your item keeps its photos in SellBox. Menu names can differ slightly between iOS versions.</p>
   </div>
 </div></div>
+<div class="dlg" id="siteDlg" hidden><div>
+  <p style="margin:0 0 4px"><b id="siteTitle"></b></p><p class="hint" style="margin:0 0 12px">Tap a site to switch it on or off.</p>
+  <div id="siteRows" class="srows"></div>
+  <div class="btns" style="margin-top:16px;justify-content:space-between"><button class="btn" id="siteOpen">Open item</button><button class="btn dark" id="siteDone">Done</button></div>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <style id="theme">
@@ -502,6 +508,25 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 .list{border:0}
 .seg{border-radius:14px}
 .toast{font-weight:600;border-radius:14px}
+.card .aiw{background:light-dark(#ece6fb,#2a2340);color:light-dark(#5b3fb0,#c9b8ff);animation:pulse 1.4s ease-in-out infinite}
+.tog{display:flex;gap:12px;align-items:flex-start;margin-top:14px;font-weight:600;font-size:15px;cursor:pointer}
+.tog input{width:22px;height:22px;margin-top:1px;accent-color:var(--green);flex:none}
+.tog small{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:2px}
+.light{border:0;padding:0;cursor:pointer;position:relative}
+.light::after{content:"";position:absolute;inset:-14px}
+.ps{display:flex;gap:6px;margin-top:6px}
+.pchip{height:30px;padding:0 12px;border-radius:15px;font-size:13px;font-weight:700;background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
+.pchip::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:1px}
+.pchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pchip.on::before{background:var(--green)}
+.grid .card.sold .mid,.grid .card.gone .mid{opacity:1}.card.sold .mid>b,.card.sold .mid>small,.card.gone .mid>b,.card.gone .mid>small{opacity:.5}
+.srows{display:grid;gap:8px}
+.srow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:10px 14px;border-radius:14px;background:var(--soft);min-height:56px}
+.srow i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px #b9b6b0}
+.srow.on i{background:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 22%,transparent),0 0 12px color-mix(in srgb,var(--green) 60%,transparent)}
+.srow.ex i{background:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 22%,transparent)}
+.srow b{display:block;font-family:var(--wide);font-stretch:108%;font-size:16px}
+.srow small{display:block;color:var(--mute);font-size:13px}
+.pname{flex:1;font-weight:700;background:var(--card)!important;padding:8px 10px!important;margin-right:8px}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0}
 .hrow h2{margin:0!important}
 .ai.sm{width:auto;height:42px;margin:0;padding:0 16px 0 14px;font-size:15px;border-radius:21px;flex:none;gap:8px}
@@ -569,7 +594,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const APP_VER='2026.12.13d';
+const APP_VER='2026.12.13f';
 const DAY=864e5,SOON=5;
 const ST={photo:{c:'var(--red)',l:'Photos only',k:'red'},expired:{c:'var(--red)',l:'Ran out',k:'red'},desc:{c:'var(--yellow)',l:'Described',k:'yellow'},online:{c:'var(--green)',l:'Online',k:'green'},sold:{c:'var(--black)',l:'Sold',k:'black'},gone:{c:'var(--mute)',l:'Given away',k:'grey'}};
 const COND=[['new_tags','New with tags','Neu mit Etikett'],['new','New, no tags','Neu ohne Etikett'],['very_good','Very good','Sehr gut'],['good','Good','Gut'],['ok','Satisfactory','Zufriedenstellend']];
@@ -594,7 +619,7 @@ const all=store=>req(store,'readonly',(s,m)=>s?s.getAll():[...m.values()]);
 let items=[],cats=['Shoes','Children','Household','Games','Clothing'],plats=DEF_PLATS.map(p=>({...p}));
 const DEF_CLIENT='568167692733-4lf1io0cjge1vrets3vt3osktbmrj497.apps.googleusercontent.com';
 let sync={clientId:DEF_CLIENT,folder:'',deleted:{},metaUpdated:0,lastSync:0,connected:false};
-let ai={prov:'gemini',keys:{gemini:'',openai:''},models:{},lang:'Deutsch',std:''};
+let ai={auto:true,prov:'gemini',keys:{gemini:'',openai:''},models:{},lang:'Deutsch',std:''};
 let hideDone=false;try{hideDone=!!localStorage.getItem('sb_hide')}catch(e){}
 let sortV='new';try{sortV=localStorage.getItem('sb_sort')||'new'}catch(e){}
 const urls=new Map();let fSt='all',fCat='all',cur=null,tab='',saveT=null;
@@ -610,10 +635,11 @@ const num=p=>parseFloat(String(p||'').replace(/\s/g,'').replace(',','.').replace
 const eur=n=>n.toLocaleString('de-DE',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
 const live=it=>Object.keys(it.on).filter(p=>!expired(it,p));
 const takeDown=it=>it.sold&&live(it).length>0;
+const toPay=it=>it.sold&&!it.gone&&!it.paid,toSend=it=>it.sold&&!it.gone&&!it.sent;
 function dropDue(it){if(it.sold||it.reserved||!num(it.price))return false;const l=live(it);if(!l.length)return false;
   const since=Math.max(Math.min(...l.map(p=>it.on[p])),it.priceAt||0,it.priceOk||0);return Date.now()-since>opts.dropDays*DAY}
 const onlineDays=it=>{const l=live(it);return l.length?Math.floor((Date.now()-Math.min(...l.map(p=>it.on[p])))/DAY):0};
-const attn=it=>takeDown(it)||(!it.sold&&(Object.keys(it.on).some(p=>expired(it,p)||soon(it,p))||dropDue(it)));
+const attn=it=>takeDown(it)||toPay(it)||toSend(it)||(!it.sold&&(Object.keys(it.on).some(p=>expired(it,p)||soon(it,p))||dropDue(it)));
 const fmt=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 
 async function load(){
@@ -662,11 +688,12 @@ function render(){
   $('bar').innerHTML=TILES.map(([k,,col])=>`<i style="width:${t?c[k]/t*100:0}%;background:${col}"></i>`).join('')+`<i style="width:${t?n.gone/t*100:0}%;background:var(--mute)"></i>`;
   $('stats').innerHTML=TILES.map(([k,l,col])=>`<button class="stat" data-st="${k}" aria-pressed="${fSt===k}"><b>${c[k]}</b><small><i class="dot" style="background:${col}"></i>${l}</small>${k==='red'&&n.expired?`<em>${n.expired} ran out</em>`:''}${k==='sold'&&n.gone?`<em style="color:var(--mute)">+${n.gone} given away</em>`:''}</button>`).join('');
   const cnt=f=>items.filter(f).length;
-  const td=cnt(takeDown),ex=cnt(i=>!i.sold&&Object.keys(i.on).some(p=>expired(i,p))),so=cnt(i=>!i.sold&&Object.keys(i.on).some(p=>soon(i,p))),dr=cnt(dropDue),rs=cnt(i=>!i.sold&&i.reserved);
+  const np=cnt(toPay),ns=cnt(toSend),td=cnt(takeDown),ex=cnt(i=>!i.sold&&Object.keys(i.on).some(p=>expired(i,p))),so=cnt(i=>!i.sold&&Object.keys(i.on).some(p=>soon(i,p))),dr=cnt(dropDue),rs=cnt(i=>!i.sold&&i.reserved);
   const pl=(n,a,b)=>n===1?a:b;
-  $('banner').hidden=!(td||ex||so||dr);$('banner').setAttribute('aria-pressed',fSt==='attn');
+  $('banner').hidden=!(td||ex||so||dr||np||ns);$('banner').setAttribute('aria-pressed',fSt==='attn');
   $('banner').innerHTML=`<i></i><span>${[td?`${td} sold ${pl(td,'item is','items are')} still online — take the ${pl(td,'ad','ads')} down`:'',
     ex?`${ex} ${pl(ex,'listing','listings')} ran out — put ${pl(ex,'it','them')} online again`:'',so?`${so} ${pl(so,'runs','run')} out within ${SOON} days`:'',
+    np?`${np} not paid yet`:'',ns?`${ns} to send or hand over`:'',
     dr?`${dr} might sell with a lower price`:''].filter(Boolean).join(' · ')}</span>`;
   const earned=items.filter(i=>i.sold&&!i.gone).reduce((a,i)=>a+num(i.soldPrice),0);
   $('earn').hidden=!earned;$('earn').textContent=eur(earned)+' earned';
@@ -685,10 +712,10 @@ function render(){
   const list=items.filter(i=>match(i)&&(fCat==='all'||(fCat==='__none'?!i.cat:i.cat===fCat))).filter(hit).sort(cmp);
   $('grid').innerHTML=list.length?list.map(i=>{const s=status(i),p=i.photos[0],ps=Object.keys(i.on);
     const w=takeDown(i)?'Take ads down':i.sold?'':ps.some(x=>expired(i,x))?'Ran out':ps.some(x=>soon(i,x))?'Runs out soon':'';
-    const tags=(w?`<span class="tag warn">${w}</span>`:'')+(!i.sold&&i.reserved?`<span class="tag res">Reserved${i.reserved.note?': '+esc(i.reserved.note):''}</span>`:'')+
+    const tags=(aiBusy.has(i.id)?'<span class="tag aiw">AI writing…</span>':'')+(w?`<span class="tag warn">${w}</span>`:'')+(!i.sold&&i.reserved?`<span class="tag res">Reserved${i.reserved.note?': '+esc(i.reserved.note):''}</span>`:'')+
       (dropDue(i)?'<span class="tag low">Lower price?</span>':'')+'';
     const pr=i.gone?'':i.sold&&i.soldPrice?eur(num(i.soldPrice)):i.price?esc(i.price)+' €':'';
-    return `<div class="card ${s}" data-id="${i.id}" role="button" tabindex="0" style="--c:${ST[s].c}"><div class="th">${p?`<img src="${purl(p)}" alt="" loading="lazy">`:'No photo'}</div><div class="mid"><b>${esc(i.title||i.cat||'New item')}</b><small>${esc([i.cat||'No category',i.brand,i.size].filter(Boolean).join(' · '))}${pr?' · '+pr:''}</small>${tags?`<div class="tags">${tags}</div>`:''}</div><span class="light" title="${ST[s].l}" aria-label="${ST[s].l}"></span><label class="ck"><input type="checkbox" data-sold="${i.id}"${i.sold?' checked':''}><span>Sold</span></label></div>`}).join(''):
+    return `<div class="card ${s}" data-id="${i.id}" role="button" tabindex="0" style="--c:${ST[s].c}"><div class="th">${p?`<img src="${purl(p)}" alt="" loading="lazy">`:'No photo'}</div><div class="mid"><b>${esc(i.title||i.cat||'New item')}</b><small>${esc([i.cat||'No category',i.brand,i.size].filter(Boolean).join(' · '))}${pr?' · '+pr:''}</small>${tags?`<div class="tags">${tags}</div>`:''}${i.sold&&!i.gone?`<div class="ps"><button class="pchip${i.paid?' on':''}" data-paid="${i.id}">Paid</button><button class="pchip${i.sent?' on':''}" data-sent="${i.id}">Sent</button></div>`:''}</div><button class="light" data-lights="${i.id}" title="Where is it online?" aria-label="${ST[s].l} — show sites"></button><label class="ck"><input type="checkbox" data-sold="${i.id}"${i.sold?' checked':''}><span>Sold</span></label></div>`}).join(''):
     `<div class="empty"><b>${t?'Nothing here':'Your box is empty'}</b>${t?($('q').value.trim()?'No items match your search.':'No items match this filter.'):'Take a photo of something you want to sell, or drag photos here. A new item is created right away.'}</div>`;
 }
 $('q').oninput=()=>render();
@@ -696,16 +723,20 @@ $('sort').value=sortV;$('sort').onchange=e=>{try{localStorage.setItem('sb_sort',
 $('stats').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;fSt=fSt===b.dataset.st?'all':b.dataset.st;render()};
 $('banner').onclick=()=>{fSt=fSt==='attn'?'all':'attn';render()};
 $('catChips').onclick=e=>{if(e.target.closest('#hideChip')){hideDone=!hideDone;try{localStorage.setItem('sb_hide',hideDone?'1':'')}catch(_){}render();return}const b=e.target.closest('[data-cat]');if(!b)return;fCat=b.dataset.cat;render()};
-$('grid').onclick=e=>{if(e.target.closest('.ck'))return;const b=e.target.closest('[data-id]');if(b)openItem(b.dataset.id)};
+$('grid').onclick=e=>{if(e.target.closest('.ck'))return;
+  const lt=e.target.closest('[data-lights]');if(lt)return openSites(lt.dataset.lights);
+  const pc=e.target.closest('[data-paid],[data-sent]');if(pc){const it=items.find(i=>i.id===(pc.dataset.paid||pc.dataset.sent));if(!it)return;
+    const k=pc.dataset.paid?'paid':'sent';it[k]=it[k]?null:Date.now();persist(it);render();dirty();if(it[k])toast(k==='paid'?'Marked as paid':'Marked as sent');return}const b=e.target.closest('[data-id]');if(b)openItem(b.dataset.id)};
 $('grid').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('.card'))openItem(e.target.dataset.id)};
 $('grid').addEventListener('change',e=>{const id=e.target.dataset.sold;if(!id)return;const it=items.find(i=>i.id===id);if(!it)return;
   if(e.target.checked){Object.assign(it,{sold:true,gone:false,soldAt:Date.now(),soldPrice:it.soldPrice||it.price||'',reserved:null});const l=live(it);
-    toast(l.length?`Sold! Take down the ad on ${l.join(' and ')}`:'Sold! Well done')}else{Object.assign(it,{sold:false,gone:false,soldAt:null})}
+    toast(l.length?`Sold! Take down the ad on ${l.join(' and ')}`:'Sold! Well done')}else{Object.assign(it,{sold:false,gone:false,soldAt:null,paid:null,sent:null})}
   persist(it);render();dirty()});
 
 async function newItem(files){if(!files.length)return;
   const it=fix({id:uid(),created:Date.now(),updated:Date.now(),cat:'',title:'',price:'',desc:'',photos:[],on:{},texts:{},sold:false});
-  items.push(it);toast('Saving photos…');await addPhotos(it,files);openItem(it.id);render();toast('New item created')}
+  items.push(it);toast('Saving photos…');await addPhotos(it,files);openItem(it.id);render();
+  if(ai.auto&&ai.keys[ai.prov]){runAI(it);toast('New item — the AI is writing in the background')}else toast('New item created')}
 $('newCam').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
 $('dzIn').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
 $('newLib').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
@@ -750,7 +781,7 @@ function renderItem(){const it=cur,s=status(it);
   renderSold();renderRes();renderDrop();
   $('condChips').innerHTML=COND.map(([k,l,de])=>`<button class="chip" data-cond="${k}" aria-pressed="${it.cond===k}">${l}<small>${de}</small></button>`).join('');
   $('pkgChips').innerHTML=PKG.map(([k,l,de])=>`<button class="chip" data-pkg="${k}" aria-pressed="${it.pkg===k}">${l}<small>${de}</small></button>`).join('');
-  const key=ai.keys[ai.prov];$('aiHint').innerHTML=key?'Tip: write a few hints first (size, flaws, how often worn) — the AI uses them.':'Add your AI key in <u>Settings</u> to use this.';
+  setTimeout(renderAiBtn);const key=ai.keys[ai.prov];$('aiHint').innerHTML=key?'Tip: write a few hints first (size, flaws, how often worn) — the AI uses them.':'Add your AI key in <u>Settings</u> to use this.';
 }
 function closeItem(){if(cur){clearTimeout(saveT);persist(cur)}cur=null;$('itemView').hidden=true;$('itemFoot').hidden=true;render();dirty()}
 $('backBtn').onclick=closeItem;
@@ -785,6 +816,7 @@ function renderSold(){const it=cur,l=live(it);
   $('soldBox').innerHTML=`<div class="box">${it.gone?`<b>Given away</b>${it.soldAt?' · '+fmt(it.soldAt):''}`:`<b>Sold${it.soldPrice?' for '+eur(num(it.soldPrice)):''}</b>${it.soldOn?' on '+esc(it.soldOn):''}${it.soldAt?' · '+fmt(it.soldAt):''}`}
     ${it.place?`<div class="hint" style="margin-top:4px">Stored at: ${esc(it.place)}</div>`:''}</div>
     ${l.length?`<div class="tip red"><b>Still online at ${l.map(esc).join(' and ')}.</b> Delete the ${l.length>1?'ads':'ad'} there so nobody else asks for it, then tap:<div class="btns">${l.map(p=>`<button class="btn" data-takedown="${esc(p)}">Removed from ${esc(p)}</button>`).join('')}</div></div>`:''}
+    ${it.gone?'':`<div class="btns"><button class="btn${it.paid?' dark':''}" data-tpaid>${it.paid?'Paid ✓':'Mark as paid'}</button><button class="btn${it.sent?' dark':''}" data-tsent>${it.sent?'Sent ✓':'Mark as sent / handed over'}</button></div>`}
     <div class="btns"><button class="btn" data-unsell>Undo sale</button></div>`}
 function renderRes(){const r=!!cur.reserved;$('resBtn').setAttribute('aria-pressed',r);$('resBtn').textContent=r?'Reserved ✓  (tap to undo)':'Mark as reserved';
   $('resBtn').hidden=$('fRes').hidden=cur.sold;$('resBtn').previousElementSibling.hidden=cur.sold;if(cur.sold)$('fRes').hidden=true;else $('fRes').hidden=!r}
@@ -814,10 +846,11 @@ $('soldBox').onclick=async e=>{
   if(e.target.closest('[data-sell]')){const l=live(cur);sdWhere=l.length===1?l[0]:'';$('sdPrice').value=cur.price||'';
     const opts2=[...new Set([...l,...plats.map(p=>p.name),'In person','Other'])];
     $('sdWhere').innerHTML=opts2.map(o=>`<button class="chip" data-w="${esc(o)}" aria-pressed="${sdWhere===o}">${esc(o)}</button>`).join('');$('soldDlg').hidden=false}
+  const tp=e.target.closest('[data-tpaid],[data-tsent]');if(tp){const k=tp.dataset.tpaid!=null?'paid':'sent';cur[k]=cur[k]?null:Date.now();persistSoon();renderItem();return}
   const t=e.target.closest('[data-takedown]');if(t){delete cur.on[t.dataset.takedown];persistSoon();renderItem();toast(live(cur).length?'Removed':'All ads are down')}
   if(e.target.closest('[data-give]')){if(!await ask('Mark this item as given away or donated?','Given away'))return;Object.assign(cur,{sold:true,gone:true,soldAt:Date.now(),soldPrice:'',soldOn:'',reserved:null});
     persistSoon();renderItem();toast(live(cur).length?'Done — now take down the ads':'Marked as given away');return}
-  if(e.target.closest('[data-unsell]')){if(!await ask(cur.gone?'Undo? The item goes back to your list.':'Undo the sale? The item goes back to your list.','Undo'))return;cur.sold=false;cur.gone=false;cur.soldAt=null;persistSoon();renderItem()}};
+  if(e.target.closest('[data-unsell]')){if(!await ask(cur.gone?'Undo? The item goes back to your list.':'Undo the sale? The item goes back to your list.','Undo'))return;cur.sold=false;cur.gone=false;cur.soldAt=null;cur.paid=null;cur.sent=null;persistSoon();renderItem()}};
 $('sdWhere').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;sdWhere=b.dataset.w;[...$('sdWhere').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};
 $('sdNo').onclick=()=>{$('soldDlg').hidden=true};
 $('sdYes').onclick=()=>{const it=cur;it.sold=true;it.soldAt=Date.now();it.soldPrice=$('sdPrice').value.trim();it.soldOn=sdWhere;it.gone=false;it.reserved=null;if(sdWhere)delete it.on[sdWhere];$('soldDlg').hidden=true;
@@ -847,7 +880,7 @@ $('savePh').onclick=async()=>{
   showViewer(0)};
 
 /* ---------- AI ---------- */
-function prompt(){const it=cur;return `You help a private person sell used items on second-hand sites in Germany. Look at the photos and write a listing.
+function prompt(it){return `You help a private person sell used items on second-hand sites in Germany. Look at the photos and write a listing.
 Category: ${it.cat||'unknown'}
 Seller's own title: ${it.title||'-'}
 Seller's own notes (trust these over the photos): ${(it.desc||'').trim()||'-'}
@@ -873,22 +906,33 @@ async function callAI(text,imgs,model){const p=ai.prov,key=ai.keys[p];model=mode
   r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},
     body:JSON.stringify({model,response_format:{type:'json_object'},messages:[{role:'user',content:[{type:'text',text},...imgs.map(d=>({type:'image_url',image_url:{url:d}}))]}]})});
   j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);return j.choices[0].message.content}
-$('aiBtn').onclick=async()=>{
-  if(!ai.keys[ai.prov]){toast('Add your API key in Settings first');openSet();return}
-  if(!cur.photos.length)return toast('Add a photo first');
-  if(((cur.desc||'').trim()||Object.values(cur.texts).some(t=>(t||'').trim()))&&!await ask('The AI will replace the texts on all tabs (your notes are used as hints). Continue?','Continue'))return;
-  const it=cur,btn=$('aiBtn');btn.disabled=true;$('aiTxt').textContent=`${PROV[ai.prov].l} is writing…`;
+const aiBusy=new Set();let aiRunning=0;const aiWait=[];
+const nameOf=it=>it.title||it.cat||'your item';
+function renderAiBtn(){if(!cur)return;const busy=aiBusy.has(cur.id);$('aiBtn').disabled=busy;$('aiTxt').textContent=busy?'Writing…':'Fill in with AI';
+  if(busy)$('aiHint').textContent='The AI is writing in the background — you can go on with the next item.'}
+async function runAI(it){
+  aiBusy.add(it.id);renderAiBtn();render();
+  if(aiRunning>=3)await new Promise(res=>aiWait.push(res));aiRunning++;
   try{const imgs=[];for(const p of it.photos.slice(0,4))imgs.push(await toData(await shrink(await blobOf(p),1024,.8)));
-    let raw;try{raw=await callAI(prompt(),imgs)}catch(err){const used=modelFor(ai.prov);
-      if(/model/i.test(String(err.message))&&used!==PROV[ai.prov].m){raw=await callAI(prompt(),imgs,PROV[ai.prov].m);ai.models[ai.prov]='';saveAi()}else throw err}
-    const _r=raw,d=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+    let raw;try{raw=await callAI(prompt(it),imgs)}catch(err){const used=modelFor(ai.prov);
+      if(/model/i.test(String(err.message))&&used!==PROV[ai.prov].m){raw=await callAI(prompt(it),imgs,PROV[ai.prov].m);ai.models[ai.prov]='';saveAi()}else throw err}
+    const d=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+    if(!items.includes(it))return;
     if(d.title)it.title=String(d.title);if(!it.cat&&cats.includes(d.category))it.cat=d.category;
     const ok=v=>v&&!/ergänzen|unknown|unbekannt/i.test(String(v));if(ok(d.brand))it.brand=String(d.brand);if(ok(d.size))it.size=String(d.size);
     if(COND.some(c=>c[0]===d.condition))it.cond=d.condition;if(PKG.some(c=>c[0]===d.package))it.pkg=d.package;if(d.price!=null&&d.price!=='')it.price=String(d.price).replace('.',',');
     if(d.description)it.desc=String(d.description);if(d.sites)for(const [k,v] of Object.entries(d.sites))if(v)it.texts[k]=String(v);
-    await persist(it);if(cur===it){$('fTitle').value=it.title;$('fPrice').value=it.price;$('fBrand').value=it.brand||'';$('fSize').value=it.size||'';renderItem()}toast('Done — check and edit the text')}
-  catch(e){const m=String(e.message||e);toast(/401|invalid|api key|auth|permission/i.test(m)?'The API key was not accepted':/fetch|network/i.test(m)?'No connection to the AI':'AI error: '+m.slice(0,80))}
-  finally{btn.disabled=false;$('aiTxt').textContent='Fill in with AI'}};
+    await persist(it);dirty();
+    toast(cur===it?'Done — check and edit the text':`Text ready: ${nameOf(it)}`)}
+  catch(e){const m=String(e.message||e),w=cur===it?'':` (${nameOf(it)})`;
+    toast((/401|invalid|api key|auth|permission/i.test(m)?'The API key was not accepted':/fetch|network/i.test(m)?'No connection to the AI':'AI error: '+m.slice(0,70))+w)}
+  finally{aiBusy.delete(it.id);aiRunning--;const n=aiWait.shift();n&&n();
+    if(cur===it){$('fTitle').value=it.title||'';$('fPrice').value=it.price||'';$('fBrand').value=it.brand||'';$('fSize').value=it.size||'';renderItem()}else if(!cur)render()}}
+$('aiBtn').onclick=async()=>{
+  if(!ai.keys[ai.prov]){toast('Add your API key in Settings first');openSet();return}
+  if(!cur.photos.length)return toast('Add a photo first');
+  if(((cur.desc||'').trim()||Object.values(cur.texts).some(t=>(t||'').trim()))&&!await ask('The AI will replace the texts on all tabs (your notes are used as hints). Continue?','Continue'))return;
+  runAI(cur)};
 
 /* ---------- viewer & dialogs ---------- */
 function showViewer(i){$('vs').innerHTML=cur.photos.map(p=>`<div><img src="${purl(p)}" alt=""></div>`).join('');$('viewer').hidden=false;
@@ -902,7 +946,7 @@ let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on'
 function renderAi(){const p=PROV[ai.prov];
   $('provSeg').innerHTML=Object.entries(PROV).map(([k,v])=>`<button data-prov="${k}" aria-pressed="${ai.prov===k}">${v.l}</button>`).join('');
   $('aiKey').value=ai.keys[ai.prov]||'';$('aiModel').value=ai.models[ai.prov]||'';$('aiModel').placeholder=p.m;
-  $('aiLang').value=ai.lang||'';$('aiStd').value=ai.std||'';
+  $('aiAuto').checked=!!ai.auto;$('aiLang').value=ai.lang||'';$('aiStd').value=ai.std||'';
   $('keyLink').innerHTML=`Get a ${p.l} key at <a href="${p.link}" target="_blank" rel="noopener">${p.link.replace('https://','')}</a>`}
 function renderSums(){
   $('sumAi').textContent=PROV[ai.prov].l+(ai.keys[ai.prov]?' · ready':' · add your key');
@@ -912,12 +956,25 @@ function renderSums(){
   $('sumHelp').textContent='Lights · photo album';$('sumApp').textContent='Version '+APP_VER}
 function renderSet(){renderSums();renderAi();renderG();$('verNote').textContent='Version '+APP_VER+(navigator.onLine===false?' · offline':'');$('dropDays').value=opts.dropDays;
   $('catList').innerHTML=cats.map((c,i)=>`<div class="li"><span>${esc(c)}</span><button data-dc="${i}" aria-label="Remove ${esc(c)}">×</button></div>`).join('')||'<div class="li">No categories</div>';
-  $('platList').innerHTML=plats.map((p,i)=>`<div class="pl"><div class="h"><span>${esc(p.name)}</span><button data-dp="${i}" aria-label="Remove ${esc(p.name)}">×</button></div>
+  $('platList').innerHTML=plats.map((p,i)=>`<div class="pl"><div class="h"><input type="text" class="pname" data-name="${i}" value="${esc(p.name)}" aria-label="Site name"><button data-dp="${i}" aria-label="Remove ${esc(p.name)}">×</button></div>
     <div class="g"><span>Runs for (days)</span><input type="number" min="0" inputmode="numeric" data-days="${i}" value="${+p.days||0}"></div>
     <div class="g"><span>New-listing link</span><input type="text" data-url="${i}" value="${esc(p.url)}" placeholder="https://…"></div></div>`).join('')||'<div class="li">No sites</div>';
   if(!db)$('storeNote').textContent='Storage is not available here, so items are lost when you close this page. Open the app from your home screen.'}
 function openSet(){renderSet();document.body.style.overflow='hidden';if(sync.clientId)loadGis();$('setView').hidden=false}
 $('setBtn').onclick=openSet;
+let siteId=null;
+function openSites(id){siteId=id;renderSites();$('siteDlg').hidden=false}
+function renderSites(){const it=items.find(i=>i.id===siteId);if(!it){$('siteDlg').hidden=true;return}
+  $('siteTitle').textContent=nameOf(it);
+  const names=[...new Set([...plats.map(p=>p.name),...Object.keys(it.on)])];
+  $('siteRows').innerHTML=names.map(n=>{const on=n in it.on,ex=on&&expired(it,n),e=on?ends(it,n):0;
+    const st=!on?'Not online':ex?'Ran out on '+fmt(e):e?'Online · until '+fmt(e):'Online since '+fmt(it.on[n]);
+    return `<button class="srow${on?(ex?' ex':' on'):''}" data-site="${esc(n)}"><i></i><span><b>${esc(n)}</b><small>${st}</small></span></button>`}).join('')}
+$('siteRows').onclick=e=>{const b=e.target.closest('[data-site]');if(!b)return;const it=items.find(i=>i.id===siteId);if(!it)return;const n=b.dataset.site;
+  if(n in it.on&&!expired(it,n))delete it.on[n];else it.on[n]=Date.now();persist(it);dirty();renderSites();render()};
+$('siteDone').onclick=()=>{$('siteDlg').hidden=true};
+$('siteOpen').onclick=()=>{$('siteDlg').hidden=true;openItem(siteId)};
+$('siteDlg').addEventListener('click',e=>{if(e.target===$('siteDlg'))$('siteDlg').hidden=true});
 $('updBtn').onclick=async()=>{if(navigator.onLine===false)return toast('No internet — try again when online');
   $('updBtn').disabled=true;$('updBtn').textContent='Checking…';
   try{const v=(await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text()).match(/APP_VER='([^']+)'/);
@@ -937,8 +994,14 @@ $('aiKey').oninput=e=>{ai.keys[ai.prov]=e.target.value.trim();saveAi();renderSum
 $('aiModel').oninput=e=>{const v=e.target.value.trim();
   if(looksKey(v)){ai.keys[ai.prov]=v;ai.models[ai.prov]='';saveAi();renderAi();toast('That was an API key — moved it to the key field');return}
   ai.models[ai.prov]=v;saveAi()};
+$('aiAuto').onchange=e=>{ai.auto=e.target.checked;saveAi()};
 $('aiLang').oninput=e=>{ai.lang=e.target.value;saveAi()};
 $('aiStd').oninput=e=>{ai.std=e.target.value;saveAi()};
+$('platList').addEventListener('change',e=>{const i=e.target.dataset.name;if(i==null)return;const old=plats[+i].name,nw=e.target.value.trim();
+  if(!nw||nw===old||plats.some(p=>p.name===nw)){e.target.value=old;if(nw&&nw!==old)toast('That name is already used');return}
+  plats[+i].name=nw;for(const it of items){let ch=false;if(old in it.on){it.on[nw]=it.on[old];delete it.on[old];ch=true}
+    if(old in it.texts){it.texts[nw]=it.texts[old];delete it.texts[old];ch=true}if(it.soldOn===old){it.soldOn=nw;ch=true}if(ch)persist(it)}
+  saveMeta();renderSums();toast('Renamed to '+nw)});
 $('platList').addEventListener('input',e=>{const d=e.target.dataset;if(d.days!=null)plats[+d.days].days=Math.max(0,+e.target.value||0);if(d.url!=null)plats[+d.url].url=e.target.value.trim();saveMeta()});
 $('dropDays').oninput=e=>{const v=+e.target.value;if(v>=3){opts.dropDays=v;put('meta',{k:'opts',v:opts}).catch(()=>{})}};
 $('catForm').onsubmit=e=>{e.preventDefault();const v=$('catIn').value.trim();if(v&&!cats.includes(v)){cats.push(v);saveMeta()}$('catIn').value='';renderSet()};
