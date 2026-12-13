@@ -242,7 +242,8 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
     </section>
 
     <section class="sec"><h2>Put it online</h2>
-    <div class="btns" style="margin:12px 0 10px"><button class="btn" id="savePh">1 · Save photos to phone</button></div>
+    <div class="btns" style="margin:12px 0 10px"><button class="btn" id="savePh">1 · Save photos to phone</button><button class="btn" id="dlPh">1 · Download photos</button></div>
+    <button class="hlp" id="phHelpBtn">How to keep these photos in a “SellBox” album</button>
     <div class="plats" id="itemPlats"></div>
     <p class="hint">“Post” copies this site's description and opens the site (or its app, if installed). Paste it, copy the title and price from here, add the photos, publish — then tick the box. Then do the same for the next site.</p>
     </section>
@@ -334,6 +335,9 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
         SellBox only gets access to files it created itself, not to the rest of your Drive. Use a separate project and Client ID just for SellBox — not the one of any other app — so it never sees their files.</details>
     </div>
 
+    <span class="lbl">Photos on your iPhone</span>
+    <div class="list" style="padding:14px"><p class="note" style="margin:0 0 10px">Keep the photos you post in their own “SellBox” album, so you find them quickly on Kleinanzeigen, Vinted or Marktplaats.</p><button class="btn" id="phHelpSet">Show me how</button></div>
+
     <span class="lbl">Backup</span>
     <div class="btns" style="margin-top:0"><button class="btn" id="expBtn">Export backup</button><label class="btn" style="cursor:pointer">Import backup<input class="vh" type="file" accept=".json,application/json" id="impIn"></label></div>
     <p class="note" id="storeNote">Everything is stored only on this device. Export a backup now and then. API keys are not included in the backup.</p>
@@ -375,6 +379,26 @@ textarea{min-height:190px;resize:vertical;line-height:1.45}
   <div class="row"><div class="price" style="width:100%"><input inputmode="decimal" id="sdPrice" placeholder="0"><span>€</span></div></div>
   <span class="lbl">Where did it sell?</span><div class="cats" id="sdWhere"></div>
   <div class="btns" style="margin-top:18px"><button class="btn" id="sdNo">Cancel</button><button class="btn dark" id="sdYes">Mark as sold</button></div>
+</div></div>
+<div class="modal" id="phHelp" hidden role="dialog" aria-modal="true" aria-label="Photos into a SellBox album"><div class="panel">
+  <div class="sh"><b style="font-size:20px;padding-left:12px">A “SellBox” album</b><span class="sp"></span><button class="done" data-close>Done</button></div>
+  <div class="body">
+    <p class="note" style="margin-top:0">SellBox can't make albums itself — the iPhone doesn't allow that for web apps. With a small Shortcut you set up once (about 2 minutes), your photos land in their own album with one tap.</p>
+    <h3 class="hh">Set it up once</h3>
+    <ol class="steps">
+      <li><b>Photos app</b> → Albums → <b>+</b> → New Album → name it <b>SellBox</b>.</li>
+      <li><b>Shortcuts app</b> → tap <b>+</b> for a new shortcut → name it <b>SellBox</b>.</li>
+      <li>Open the shortcut's settings (ⓘ or ⌄ at the top) → turn on <b>Show in Share Sheet</b> → let it receive <b>Images</b> only.</li>
+      <li>Add the action <b>Save to Photo Album</b> → save <b>Shortcut Input</b> → album <b>SellBox</b>. Tap Done.</li>
+    </ol>
+    <h3 class="hh">Every time you post</h3>
+    <ol class="steps">
+      <li>In the item, tap <b>Save photos to phone</b>.</li>
+      <li>In the share menu, scroll down and tap <b>SellBox</b>.</li>
+      <li>On the selling site: add photos → Photo Library → <b>Albums → SellBox</b> → pick the newest ones.</li>
+    </ol>
+    <p class="note">Tip: empty the SellBox album now and then. They are only copies — your item keeps its photos in SellBox. Menu names can differ slightly between iOS versions.</p>
+  </div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -467,6 +491,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 .list{border:0}
 .seg{border-radius:14px}
 .toast{font-weight:600;border-radius:14px}
+.hlp{display:block;margin:2px 0 10px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:36px;text-align:left}
+.hh{font-family:var(--wide);font-stretch:112%;font-weight:800;font-size:17px;margin:20px 0 8px}
+.steps{margin:0;padding-left:22px;line-height:1.5}.steps li{margin-bottom:8px}
+#phHelp{z-index:25}
 .sec .chip[aria-pressed=true],.tabs .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hero .bar i:nth-child(4){background:#fff!important}
 .find input[type=text]{background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238a867f' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") no-repeat 14px 50%;border:1.5px solid var(--line);padding-left:40px}
@@ -674,7 +702,7 @@ function renderItem(){const it=cur,s=status(it);
   $('photos').innerHTML=it.photos.map((p,i)=>`<div class="ph"><img src="${purl(p)}" alt="Photo ${i+1}" data-i="${i}"><button class="x" data-rm="${i}" aria-label="Remove photo">×</button>${i===0?'<span class="cover">Cover</span>':`<button class="mv l" data-mv="${i}" data-d="-1" aria-label="Move left">‹</button><button class="mvc" data-cv="${i}">Make cover</button>`}${i<it.photos.length-1?`<button class="mv r" data-mv="${i}" data-d="1" aria-label="Move right">›</button>`:''}</div>`).join('')+
     `<label class="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg>Camera<input class="vh" type="file" accept="image/*" capture="environment" data-add></label>`+
     `<label class="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>Photos or files<input class="vh" type="file" accept="image/*" multiple data-add></label>`;
-  $('savePh').hidden=!it.photos.length;
+  const desk=matchMedia('(pointer:fine)').matches;$('savePh').hidden=!it.photos.length||desk;$('dlPh').hidden=!it.photos.length||!desk;$('phHelpBtn').hidden=!it.photos.length||desk;
   const cs=[...new Set([...cats,it.cat].filter(Boolean))];
   $('itemCats').innerHTML=cs.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${it.cat===c}">${esc(c)}</button>`).join('');
   $('catLbl').innerHTML=it.cat?'Category':'<span>Category <span class="need">— choose one</span></span>';
@@ -776,8 +804,12 @@ function copy(txt,msg){const done=()=>toast(msg);
 $('cpDesc').onclick=()=>{const t=tab?textFor(tab):cur.desc;if(!(t||'').trim())return toast('Nothing to copy yet');copy(t,'Text copied')};
 $('cpPrice').onclick=()=>{if(!cur.price.trim())return toast('No price yet');copy(cur.price.replace(/[^\d,.]/g,''),'Price copied')};
 $('cpTitle').onclick=()=>{if(!cur.title.trim())return toast('No title yet');copy(cur.title,'Title copied')};
+const fileBase=it=>((it.title||it.cat||'item').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'item');
+$('dlPh').onclick=async()=>{const it=cur,base=fileBase(it);let n=0;
+  for(const [i,p] of it.photos.entries()){try{const a=document.createElement('a');a.href=URL.createObjectURL(await blobOf(p));a.download=`${base}_${i+1}.jpg`;document.body.appendChild(a);a.click();a.remove();n++;await new Promise(r=>setTimeout(r,250))}catch(e){}}
+  toast(n?`${n} photo${n>1?'s':''} downloaded — drag them from Downloads into the site`:'Download failed')};
 $('savePh').onclick=async()=>{
-  try{const files=await Promise.all(cur.photos.map(async(p,i)=>new File([await blobOf(p)],`${(cur.title||cur.cat||'item').replace(/[^\w-]+/g,'_')}_${i+1}.jpg`,{type:'image/jpeg'})));
+  try{const files=await Promise.all(cur.photos.map(async(p,i)=>new File([await blobOf(p)],`${fileBase(cur)}_${i+1}.jpg`,{type:'image/jpeg'})));
     if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return}}catch(e){if(e&&e.name==='AbortError')return}
   showViewer(0)};
 
@@ -836,8 +868,11 @@ function renderSet(){renderAi();renderG();$('dropDays').value=opts.dropDays;
   if(!db)$('storeNote').textContent='Storage is not available here, so items are lost when you close this page. Open the app from your home screen.'}
 function openSet(){renderSet();document.body.style.overflow='hidden';if(sync.clientId)loadGis();$('setView').hidden=false}
 $('setBtn').onclick=openSet;
+const openPh=()=>{$('phHelp').hidden=false};const closePh=()=>{$('phHelp').hidden=true};
+$('phHelpBtn').onclick=openPh;$('phHelpSet').onclick=openPh;
+$('phHelp').addEventListener('click',e=>{if(e.target===$('phHelp')||e.target.closest('[data-close]'))closePh()});
 $('setView').addEventListener('click',e=>{if(e.target===$('setView'))$('setBack').click()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('setView').hidden)$('setBack').click()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('phHelp').hidden)return closePh();if(!$('setView').hidden)$('setBack').click()});
 $('setBack').onclick=()=>{document.body.style.overflow='';toast('Settings saved');dirty();$('setView').hidden=true;if(cur)renderItem();else render()};
 $('provSeg').onclick=e=>{const b=e.target.closest('[data-prov]');if(!b)return;ai.prov=b.dataset.prov;saveAi();renderAi()};
 $('aiKey').oninput=e=>{ai.keys[ai.prov]=e.target.value.trim();saveAi()};
