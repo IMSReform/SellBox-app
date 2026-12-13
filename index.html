@@ -594,7 +594,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const APP_VER='2026.12.13f';
+const APP_VER='2026.12.13g';
 const DAY=864e5,SOON=5;
 const ST={photo:{c:'var(--red)',l:'Photos only',k:'red'},expired:{c:'var(--red)',l:'Ran out',k:'red'},desc:{c:'var(--yellow)',l:'Described',k:'yellow'},online:{c:'var(--green)',l:'Online',k:'green'},sold:{c:'var(--black)',l:'Sold',k:'black'},gone:{c:'var(--mute)',l:'Given away',k:'grey'}};
 const COND=[['new_tags','New with tags','Neu mit Etikett'],['new','New, no tags','Neu ohne Etikett'],['very_good','Very good','Sehr gut'],['good','Good','Gut'],['ok','Satisfactory','Zufriedenstellend']];
@@ -736,7 +736,7 @@ $('grid').addEventListener('change',e=>{const id=e.target.dataset.sold;if(!id)re
 async function newItem(files){if(!files.length)return;
   const it=fix({id:uid(),created:Date.now(),updated:Date.now(),cat:'',title:'',price:'',desc:'',photos:[],on:{},texts:{},sold:false});
   items.push(it);toast('Saving photos…');await addPhotos(it,files);openItem(it.id);render();
-  if(ai.auto&&ai.keys[ai.prov]){runAI(it);toast('New item — the AI is writing in the background')}else toast('New item created')}
+  if(ai.auto&&ai.keys[ai.prov]){aiAutoIds.add(it.id);runAI(it);toast('New item — the AI is writing in the background')}else toast('New item created')}
 $('newCam').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
 $('dzIn').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
 $('newLib').onchange=e=>{const f=[...e.target.files];e.target.value='';newItem(f)};
@@ -787,7 +787,7 @@ function closeItem(){if(cur){clearTimeout(saveT);persist(cur)}cur=null;$('itemVi
 $('backBtn').onclick=closeItem;
 $('saveBtn').onclick=()=>{toast('Saved');closeItem()};
 $('nextBtn').onclick=()=>{const list=[...items].sort((a,b)=>a.created-b.created),i=list.indexOf(cur);clearTimeout(saveT);persist(cur);
-  const nx=[...list.slice(i+1),...list.slice(0,i)].find(x=>!x.sold&&(status(x)!=='online'||attn(x)));
+  const nx=[...list.slice(i+1),...list.slice(0,i)].find(x=>!x.sold&&!aiBusy.has(x.id)&&(status(x)!=='online'||attn(x)));
   if(nx){toast('Saved');openItem(nx.id)}else{toast('Saved — nothing left to work on');closeItem()}};
 $('photos').addEventListener('change',async e=>{if(!e.target.matches('[data-add]'))return;const files=[...e.target.files];e.target.value='';if(!files.length)return;
   toast('Adding photos…');await addPhotos(cur,files);renderItem()});
@@ -908,8 +908,9 @@ async function callAI(text,imgs,model){const p=ai.prov,key=ai.keys[p];model=mode
   j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||r.status);return j.choices[0].message.content}
 const aiBusy=new Set();let aiRunning=0;const aiWait=[];
 const nameOf=it=>it.title||it.cat||'your item';
-function renderAiBtn(){if(!cur)return;const busy=aiBusy.has(cur.id);$('aiBtn').disabled=busy;$('aiTxt').textContent=busy?'Writing…':'Fill in with AI';
-  if(busy)$('aiHint').textContent='The AI is writing in the background — you can go on with the next item.'}
+const aiAutoIds=new Set();
+function renderAiBtn(){if(!cur)return;const busy=aiBusy.has(cur.id),auto=aiAutoIds.has(cur.id);$('aiBtn').disabled=busy;$('aiTxt').textContent=busy?'AI is writing…':'Fill in with AI';
+  if(busy)$('aiHint').textContent=auto?'The AI started by itself for this new item (you can turn that off in Settings → AI writing). The text appears in a moment — meanwhile you can go on with the next item.':'The AI is writing in the background — you can go on with the next item.'}
 async function runAI(it){
   aiBusy.add(it.id);renderAiBtn();render();
   if(aiRunning>=3)await new Promise(res=>aiWait.push(res));aiRunning++;
@@ -926,7 +927,7 @@ async function runAI(it){
     toast(cur===it?'Done — check and edit the text':`Text ready: ${nameOf(it)}`)}
   catch(e){const m=String(e.message||e),w=cur===it?'':` (${nameOf(it)})`;
     toast((/401|invalid|api key|auth|permission/i.test(m)?'The API key was not accepted':/fetch|network/i.test(m)?'No connection to the AI':'AI error: '+m.slice(0,70))+w)}
-  finally{aiBusy.delete(it.id);aiRunning--;const n=aiWait.shift();n&&n();
+  finally{aiBusy.delete(it.id);aiAutoIds.delete(it.id);aiRunning--;const n=aiWait.shift();n&&n();
     if(cur===it){$('fTitle').value=it.title||'';$('fPrice').value=it.price||'';$('fBrand').value=it.brand||'';$('fSize').value=it.size||'';renderItem()}else if(!cur)render()}}
 $('aiBtn').onclick=async()=>{
   if(!ai.keys[ai.prov]){toast('Add your API key in Settings first');openSet();return}
