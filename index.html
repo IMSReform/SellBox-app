@@ -595,7 +595,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);bac
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const APP_VER='2026.12.13h';
+const APP_VER='2026.12.13i';
+const DEF_STD='Nichtraucherhaushalt. Abholung oder Versand möglich.\n\nPrivatverkauf. Keine Garantie oder Umtausch.';
 const DAY=864e5,SOON=5;
 const ST={photo:{c:'var(--red)',l:'Photos only',k:'red'},expired:{c:'var(--red)',l:'Ran out',k:'red'},desc:{c:'var(--yellow)',l:'Described',k:'yellow'},online:{c:'var(--green)',l:'Online',k:'green'},sold:{c:'var(--black)',l:'Sold',k:'black'},gone:{c:'var(--mute)',l:'Given away',k:'grey'}};
 const COND=[['new_tags','New with tags','Neu mit Etikett'],['new','New, no tags','Neu ohne Etikett'],['very_good','Very good','Sehr gut'],['good','Good','Gut'],['ok','Satisfactory','Zufriedenstellend']];
@@ -651,6 +652,7 @@ async function load(){
   plats=plats.map(p=>typeof p==='string'?(DEF_PLATS.find(d=>d.name===p)||{name:p,url:'',days:0}):p);
   if(!sync.clientId)sync.clientId=DEF_CLIENT;
   if(!PROV[ai.prov]){ai.prov='gemini';saveAi()}
+  if(!opts.std1){if(!(ai.std||'').trim()){ai.std=DEF_STD;saveAi()}opts.std1=1;put('meta',{k:'opts',v:opts}).catch(()=>{})}
   items.forEach(fix);
   if(!opts.mp){if(!plats.some(p=>/marktplaats/i.test(p.name))){const k=plats.findIndex(p=>p.name==='Vinted');plats.splice(k<0?plats.length:k+1,0,{name:'Marktplaats',url:'https://www.marktplaats.nl/plaats',days:0});saveMeta()}opts.mp=1;put('meta',{k:'opts',v:opts}).catch(()=>{})}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -904,7 +906,7 @@ Rules: be honest and friendly; no emojis; short paragraphs. Never invent details
 - condition: name concrete visible wear (scratches, stains, worn spots) instead of a vague "Gebrauchsspuren"; say if it works / is ready to use only if the seller said so or it is obvious
 - dimensions or weight for furniture, toys and household items
 Where an important point cannot be seen and the seller did not say it, write "[bitte ergänzen]" (in the text language) at that spot, so the seller knows what to add. Use the seller's notes for anything else they mention (smoke-free home, reason for selling, pick-up or shipping).
-${ai.std?`End every description with this text exactly: """${ai.std}"""`:''}
+${ai.std?`End every description with this closing text, word for word: """${ai.std}""" — for a text written in another language (e.g. Marktplaats in Dutch), end it with a translation of this closing text instead.`:''}
 Return ONLY JSON, no other text, in this form:
 {"title":"listing title, max 60 characters","category":"the best fit of: ${cats.join(", ")}","price":suggested asking price in euros as a number (realistic for a private used sale in Germany),"brand":"brand if visible or stated, else empty","size":"size if visible or stated, else empty","condition":"one of: new_tags, new, very_good, good, ok","package":"S, M or L — shipping package size: S = small (shoebox or smaller), M = medium (up to about 60×30×15 cm), L = large","description":"general description","sites":{${plats.map(p=>`"${p.name.replace(/"/g,'')}":"text tailored to ${p.name.replace(/"/g,'')}"`).join(',')}}}
 Site styles: Kleinanzeigen — full sentences, condition, pick-up/shipping; Vinted — short, brand/size/condition up front, a few relevant search words at the end; eBay — clear, factual, item details first; Marktplaats — a Dutch site: write that text in Dutch (Nederlands), friendly and clear, with pick-up (ophalen) or shipping (verzenden); others — like the general text.`}
@@ -933,7 +935,8 @@ async function runAI(it){
     if(d.title)it.title=String(d.title);if(!it.cat&&cats.includes(d.category))it.cat=d.category;
     const ok=v=>v&&!/ergänzen|unknown|unbekannt/i.test(String(v));if(ok(d.brand))it.brand=String(d.brand);if(ok(d.size))it.size=String(d.size);
     if(COND.some(c=>c[0]===d.condition))it.cond=d.condition;if(PKG.some(c=>c[0]===d.package))it.pkg=d.package;if(d.price!=null&&d.price!=='')it.price=String(d.price).replace('.',',');
-    if(d.description)it.desc=String(d.description);if(d.sites)for(const [k,v] of Object.entries(d.sites))if(v)it.texts[k]=String(v);
+    const std=(ai.std||'').trim(),addStd=t=>!std||t.includes(std.split('\n')[0].trim())?t:t.trimEnd()+'\n\n'+std;
+    if(d.description)it.desc=addStd(String(d.description));if(d.sites)for(const [k,v] of Object.entries(d.sites))if(v)it.texts[k]=/marktplaats/i.test(k)?String(v):addStd(String(v));
     await persist(it);dirty();
     toast(cur===it?'Done — check and edit the text':`Text ready: ${nameOf(it)}`)}
   catch(e){const m=String(e.message||e),w=cur===it?'':` (${nameOf(it)})`;
